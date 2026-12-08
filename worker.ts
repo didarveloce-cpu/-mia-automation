@@ -1,0 +1,977 @@
+/**
+ * DSKF AI Comment Assistant — Cloudflare Worker (TypeScript)
+ *
+ * সংস্থা: দশত্তর সমাজকল্যাণ ফাউন্ডেশন
+ *        Dasattar Samaj Kallyan Foundation (DSKF)
+ *        দশত্তর, পাঁচগাঁও, টংগিবাড়ী, মুন্সিগঞ্জ, বাংলাদেশ
+ *
+ * কাজ: DSKF Facebook Page-এর নতুন কমেন্ট শনাক্ত করে Gemini দিয়ে
+ *      প্রাসঙ্গিক বাংলা/ইংরেজি উত্তর তৈরি করা, আর — শুধু Live Mode-এ —
+ *      নিরাপদ কমেন্টের উত্তর Meta Graph API দিয়ে প্রকাশ করা।
+ *
+ * ⚠️ সবচেয়ে গুরুত্বপূর্ণ নিরাপত্তা সিদ্ধান্ত — ডিফল্ট Test Mode ON:
+ *   - ডিফল্টভাবে LIVE_MODE = false। এই অবস্থায় Worker উত্তর তৈরি করে
+ *     শুধু লগ / রিভিউ কিউতে (KV) রাখবে, Facebook-এ কিছু প্রকাশ করবে না।
+ *   - Live Mode শুধুমাত্র অ্যাডমিন স্পষ্টভাবে KV-তে
+ *     `settings:live_mode` = "1" সেট করলে চালু হবে।
+ *   - Live Mode-এও আর্থিক / সাহায্যের আবেদন / অভিযোগ / সংবেদনশীল /
+ *     বিতর্কিত কমেন্ট কখনো অটো-প্রকাশ হবে না — সেগুলো সবসময়
+ *     অ্যাডমিন রিভিউ কিউতে যাবে।
+ *   - এই ফাইলে কোনো আসল টোকেন / API কী নেই। সব Secret Cloudflare
+ *     Secrets-এ রাখতে হবে (দেখুন wrangler.toml ও .dev.vars.example)।
+ *
+ * স্ট্যাক: Meta Graph API + Webhooks, Google Gemini API (Free Tier),
+ *         Cloudflare Workers (TypeScript), Cloudflare KV।
+ *
+ * GitHub প্যাকেজ সংস্করণ: এই ফাইলে ড্যাশবোর্ডের জন্য আরও দুটি
+ *   নিরাপদ API আছে — GET /api/stats ও GET /api/review।
+ *   দুটোতেই ADMIN_TOKEN লাগে (Authorization: Bearer ... বা ?token=)।
+ *   ADMIN_TOKEN ছাড়া কেউ কমেন্টের তালিকা দেখতে পাবে না।
+ *   ড্যাশবোর্ড (index.html) GitHub Pages-এ থাকবে, আর এই Worker
+ *   Cloudflare-এ Backend হিসেবে চলবে — মেসেজ/কমেন্ট জমা থাকবে KV-তে।
+ *
+ * আসল মাল্টি-পেজ সাপোর্ট: ড্যাশবোর্ড থেকে POST /api/pages/add দিয়ে
+ *   আসল Facebook Page যুক্ত করা যায়। Worker Meta Graph API দিয়ে
+ *   Page ID + Page Access Token যাচাই করে, তারপরই KV-তে জমা রাখে।
+ *   (POST /api/pages-ও একই কাজ করে — পুরনো পথ হিসেবে রাখা আছে।)
+ *   টোকেন কখনো তালিকা API-তে ফেরত দেওয়া হয় না। শুধু যুক্ত করা
+ *   আর অ্যাক্টিভ Page-এর কমেন্টই প্রসেস করা হয়।
+ *
+ * ফ্রি টিয়ার: Gemini-র ফ্রি মডেল ব্যবহার করা হয়, প্রম্পট ছোট রাখা হয়,
+ *   কোনো পেইড বিলিং চালু করা হয় না। সীমা পেরোলে নিরাপদে থামা হয়।
+ */
+
+// ---------------------------------------------------------------------------
+// Types & Env
+// ---------------------------------------------------------------------------
+
+export interface Env {
+  // Cloudflare Secrets — কখনো কোডে আসল মান লিখবেন না
+  // PAGE_ACCESS_TOKEN এখন ঐচ্ছিক fallback: মাল্টি-পেজে প্রতিটি
+  // Page-এর নিজের টোকেন KV-তে জমা থাকে। কোনো Page KV-তে যুক্ত
+  // না থাকলে এই পুরনো টোকেন দিয়েই (PAGE_ID মিললে) কাজ চলবে।
+  PAGE_ACCESS_TOKEN?: string; // Facebook Page Access Token (fallback)
+  GEMINI_API_KEY: string; // Google AI Studio Gemini API Key
+  META_APP_SECRET: string; // Meta App Secret (webhook signature যাচাই)
+  WEBHOOK_VERIFY_TOKEN: string; // নিজে বানানো গোপন token, Meta-তে বসাতে হবে
+  ADMIN_TOKEN?: string; // ড্যাশবোর্ড API-র জন্য গোপন টোকেন — Cloudflare Secret-এ রাখুন, কোডে নয়
+
+  // Cloudflare KV binding (wrangler.toml দেখুন)
+  DSKF_KV: KVNamespace;
+
+  // Vars (wrangler.toml-এ বদলানো যায়, Secret নয়)
+  PAGE_ID?: string; // DSKF Facebook Page ID — সেট করলে যাচাই করা হবে
+  GEMINI_MODEL?: string; // ডিফল্ট: gemini-2.0-flash (Free Tier)
+  DEFAULT_LANGUAGE?: string; // ডিফল্ট: bn
+  MAX_REPLIES_PER_HOUR?: string; // ডিফল্ট: 20
+}
+
+interface Settings {
+  enabled: boolean; // false হলে সব বন্ধ
+  liveMode: boolean; // false = Test Mode (ডিফল্ট), true = Live Mode
+  emergencyStop: boolean; // true হলে সব বন্ধ
+  maxRepliesPerHour: number;
+  geminiModel: string;
+  defaultLanguage: string;
+}
+
+interface GeminiVerdict {
+  reply: string; // ছোট উত্তর; খালি হলে উত্তর দেওয়া হবে না
+  category:
+    | "dua"
+    | "praise"
+    | "inshaallah"
+    | "greeting"
+    | "question"
+    | "help_request"
+    | "complaint"
+    | "emoji_only"
+    | "spam"
+    | "other";
+  sensitive: boolean; // true হলে কখনো অটো-প্রকাশ নয় — রিভিউ কিউতে যাবে
+  language: "bn" | "en";
+}
+
+interface StoredPage {
+  id: string;
+  name: string;
+  pictureUrl?: string;
+  accessToken: string; // KV-তেই থাকবে — কখনো API উত্তরে ফেরত দেওয়া হবে না
+  active: boolean;
+  addedAt: string;
+  updatedAt: string;
+}
+
+interface PublicPage {
+  id: string;
+  name: string;
+  pictureUrl?: string;
+  active: boolean;
+  addedAt: string;
+}
+
+const DEFAULT_SETTINGS: Settings = {
+  enabled: true,
+  liveMode: false, // ← ডিফল্ট Test Mode ON: সরাসরি প্রকাশ নয়
+  emergencyStop: false,
+  maxRepliesPerHour: 20,
+  geminiModel: "gemini-2.0-flash",
+  defaultLanguage: "bn",
+};
+
+// আর্থিক / সাহায্য / অভিযোগ / সংবেদনশীল — এই শব্দগুলো থাকলে
+// Gemini-র আগেই রিভিউ কিউতে পাঠানো হবে (বাংলা + ইংরেজি + Banglish)।
+const SENSITIVE_KEYWORDS: RegExp[] = [
+  /টাকা|টাকার|অর্থ|দান|অনুদান|সাহায্য|সহায়তা|সহযোগিতা|ভিক্ষা|ঋণ|ধার|পেমেন্ট|বিকাশ|নগদ|রকেট|অ্যাকাউন্ট|ব্যাংক/i,
+  /money|donat|fund|help me|financial|payment|bkash|nagad|account|bank/i,
+  /অভিযোগ|প্রতারণা|চুরি|দুর্নীতি|অন্যায়|বিচার|মামলা|পুলিশ|অভিযুক্ত/i,
+  /complaint|fraud|cheat|scam|corrupt|police|abuse|harass/i,
+  /মারা|মৃত্যু|অসুস্থ|হাসপাতাল|অপারেশন|চিকিৎসা|রোগ/i,
+  /die|death|hospital|surgery|treatment|sick|disease/i,
+  /নির্বাচিত|সিলেক্ট|তালিকা|নাম এসেছে|পাবো কি|পাব কি/i,
+  /selected|select|list.*name|will i get/i,
+];
+
+// শুধু ইমোজি / বিরামচিহ্ন কিনা যাচাই
+const EMOJI_ONLY = /^[\p{Emoji}\p{Extended_Pictographic}\s.,!?।]+$/u;
+
+// ---------------------------------------------------------------------------
+// Entry point
+// ---------------------------------------------------------------------------
+
+export default {
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx: ExecutionContext,
+  ): Promise<Response> {
+    const url = new URL(request.url);
+
+    // CORS preflight — GitHub Pages ড্যাশবোর্ড থেকে ব্রাউজার কল করতে পারবে
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+          "Access-Control-Allow-Headers": "Authorization, Content-Type",
+        },
+      });
+    }
+
+    // Meta Webhook verification (GET) — App সেটআপের সময় Meta এটা ডাকে
+    if (request.method === "GET" && url.pathname === "/webhook") {
+      return handleVerification(url, env);
+    }
+
+    // Meta Webhook event (POST)
+    if (request.method === "POST" && url.pathname === "/webhook") {
+      return handleWebhook(request, env, ctx);
+    }
+
+    // Health check — কোনো Secret দেখায় না
+    if (request.method === "GET" && url.pathname === "/health") {
+      const settings = await loadSettings(env);
+      return json({
+        ok: true,
+        service: "DSKF AI Comment Assistant",
+        mode: settings.liveMode ? "live" : "test",
+        enabled: settings.enabled,
+        emergencyStop: settings.emergencyStop,
+      });
+    }
+
+    // Dashboard API — শুধু ADMIN_TOKEN দিয়ে (GitHub Pages ড্যাশবোর্ড এখান থেকে ডেটা নেবে)
+    // CORS: GitHub Pages থেকে ব্রাউজার কল করতে পারে, কিন্তু টোকেন ছাড়া কিছুই ফেরত যাবে না।
+    if (request.method === "GET" && url.pathname === "/api/stats") {
+      if (!checkAdmin(request, env)) return json({ ok: false, error: "unauthorized" }, 401);
+      return json(await buildStats(env));
+    }
+    if (request.method === "GET" && url.pathname === "/api/review") {
+      if (!checkAdmin(request, env)) return json({ ok: false, error: "unauthorized" }, 401);
+      return json({ ok: true, items: await loadReviewItems(env) });
+    }
+
+    // আসল Page যুক্ত করা / তালিকা / চালু-বন্ধ / মুছে ফেলা
+    // — সবগুলোতেই ADMIN_TOKEN লাগে। Page Access Token শুধু
+    // Worker-এর কাছে যায়, GitHub-এ কখনো লেখা হয় না।
+    // Page যোগ করার পথ দুটো: POST /api/pages/add (ড্যাশবোর্ড এটাই
+    // ব্যবহার করে) আর POST /api/pages (পুরনো পথ, একই কাজ করে)।
+    if (url.pathname === "/api/pages" || url.pathname === "/api/pages/add") {
+      if (!checkAdmin(request, env)) return json({ ok: false, error: "unauthorized", error_bn: "অনুমতি নেই — Admin Token ঠিক আছে কিনা দেখুন।" }, 401);
+      if (request.method === "GET") {
+        const pages = await loadStoredPages(env);
+        return json({ ok: true, pages: pages.map(toPublicPage) });
+      }
+      if (request.method === "POST") {
+        return await handleAddPage(request, env);
+      }
+    }
+    const toggleMatch = url.pathname.match(/^\/api\/pages\/([^/]+)\/toggle$/);
+    if (toggleMatch && request.method === "POST") {
+      if (!checkAdmin(request, env)) return json({ ok: false, error: "unauthorized", error_bn: "অনুমতি নেই — Admin Token ঠিক আছে কিনা দেখুন।" }, 401);
+      return await handleTogglePage(env, decodeURIComponent(toggleMatch[1]));
+    }
+    const deleteMatch = url.pathname.match(/^\/api\/pages\/([^/]+)$/);
+    if (deleteMatch && request.method === "DELETE") {
+      if (!checkAdmin(request, env)) return json({ ok: false, error: "unauthorized", error_bn: "অনুমতি নেই — Admin Token ঠিক আছে কিনা দেখুন।" }, 401);
+      return await handleDeletePage(env, decodeURIComponent(deleteMatch[1]));
+    }
+
+    return new Response("DSKF AI Comment Assistant — POST /webhook", {
+      status: 404,
+    });
+  },
+};
+
+// ---------------------------------------------------------------------------
+// 1. Webhook verification (GET)
+// ---------------------------------------------------------------------------
+
+function handleVerification(url: URL, env: Env): Response {
+  const mode = url.searchParams.get("hub.mode");
+  const token = url.searchParams.get("hub.verify_token");
+  const challenge = url.searchParams.get("hub.challenge");
+
+  if (mode === "subscribe" && token && token === env.WEBHOOK_VERIFY_TOKEN) {
+    return new Response(challenge ?? "", { status: 200 });
+  }
+  return new Response("Forbidden", { status: 403 });
+}
+
+// ---------------------------------------------------------------------------
+// 2. Webhook event (POST)
+// ---------------------------------------------------------------------------
+
+async function handleWebhook(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+): Promise<Response> {
+  const rawBody = await request.text();
+
+  // 2a. Meta Webhook signature যাচাই (X-Hub-Signature-256)
+  const signature = request.headers.get("X-Hub-Signature-256") ?? "";
+  if (env.META_APP_SECRET) {
+    const valid = await verifySignature(rawBody, signature, env.META_APP_SECRET);
+    if (!valid) {
+      await logEvent(env, "security", { reason: "invalid_webhook_signature" });
+      return new Response("Invalid signature", { status: 401 });
+    }
+  }
+
+  let payload: any;
+  try {
+    payload = JSON.parse(rawBody);
+  } catch {
+    return new Response("Bad JSON", { status: 400 });
+  }
+
+  // Meta পেজের নিজের টেস্ট পিং হতে পারে — event না থাকলে শুধু OK
+  if (payload.object !== "page") {
+    return new Response("EVENT_RECEIVED", { status: 200 });
+  }
+
+  const settings = await loadSettings(env);
+  if (!settings.enabled || settings.emergencyStop) {
+    await logEvent(env, "skipped", {
+      reason: settings.emergencyStop ? "emergency_stop" : "disabled",
+    });
+    return new Response("EVENT_RECEIVED", { status: 200 });
+  }
+
+  // প্রতিটি entry/change আলাদাভাবে প্রসেস করা হয়; ধীর কাজগুলো
+  // waitUntil-এ দেওয়া হয় যাতে Meta-কে দ্রুত 200 ফেরত দেওয়া যায়।
+  ctx.waitUntil(processPayload(payload, env, settings));
+  return new Response("EVENT_RECEIVED", { status: 200 });
+}
+
+async function processPayload(payload: any, env: Env, settings: Settings) {
+  // মাল্টি-পেজ: KV-তে কোনো Page যুক্ত থাকলে শুধু যুক্ত করা আর
+  // অ্যাক্টিভ Page-এর কমেন্টই প্রসেস হবে। কোনো Page যুক্ত না
+  // থাকলে পুরনো এক-পেজ fallback (env PAGE_ID) কাজ করবে।
+  const storedPages = await loadStoredPages(env);
+  for (const entry of payload.entry ?? []) {
+    const entryPageId = String(entry.id ?? "");
+    if (storedPages.length > 0) {
+      const stored = storedPages.find((p) => p.id === entryPageId);
+      if (!stored) {
+        await logEvent(env, "skipped", { reason: "page_not_added", pageId: entryPageId });
+        continue;
+      }
+      if (!stored.active) {
+        await logEvent(env, "skipped", { reason: "page_inactive", pageId: entryPageId });
+        continue;
+      }
+    } else if (env.PAGE_ID && entry.id && String(entry.id) !== env.PAGE_ID) {
+      await logEvent(env, "skipped", { reason: "page_id_mismatch", pageId: entry.id });
+      continue;
+    }
+    for (const change of entry.changes ?? []) {
+      if (change.field !== "feed") continue;
+      const value = change.value ?? {};
+      // শুধু নতুন কমেন্ট (comment_id + message থাকলে)
+      if (value.item !== "comment" || value.verb !== "add") continue;
+      await processComment(value, env, settings, entryPageId).catch((err) =>
+        logEvent(env, "error", { step: "processComment", error: String(err) }),
+      );
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 3. একটিমাত্র কমেন্ট প্রসেস করা
+// ---------------------------------------------------------------------------
+
+async function processComment(value: any, env: Env, settings: Settings, pageId = "") {
+  const commentId: string = value.comment_id;
+  const postId: string = value.post_id ?? "";
+  const message: string = (value.message ?? "").trim();
+  const senderId: string = String(value.from?.id ?? "");
+  const senderName: string = value.from?.name ?? "";
+
+  if (!commentId || !message) return;
+
+  // 3a. Page-এর নিজের কমেন্ট উপেক্ষা (লুপ প্রতিরোধ) — এই কমেন্ট
+  //     যে Page-এর, সেই Page ID-র সাথে মিলিয়ে যাচাই করা হয়।
+  if (pageId && senderId === pageId) {
+    await logEvent(env, "skipped", { commentId, reason: "own_page_comment", pageId });
+    return;
+  }
+  if (!pageId && env.PAGE_ID && senderId === env.PAGE_ID) {
+    await logEvent(env, "skipped", { commentId, reason: "own_page_comment" });
+    return;
+  }
+
+  // 3b. ডুপ্লিকেট সুরক্ষা — KV-তে processed comment ID আছে কিনা
+  const processedKey = `processed:${commentId}`;
+  if (await env.DSKF_KV.get(processedKey)) {
+    await logEvent(env, "skipped", { commentId, reason: "duplicate" });
+    return;
+  }
+  // প্রথমেই চিহ্নিত করে রাখা হয়, যাতে ডুপ্লিকেট webhook-এ
+  // একই কমেন্টে দুবার উত্তর না যায় (৭ দিনের মেয়াদ)।
+  await env.DSKF_KV.put(processedKey, "1", { expirationTtl: 60 * 60 * 24 * 7 });
+
+  // 3c. প্রতি ঘণ্টার সীমা (rate limit)
+  if (!(await checkRateLimit(env, settings))) {
+    await queueForReview(env, {
+      commentId, postId, pageId: pageId || undefined, message, senderName,
+      reason: "hourly_limit_reached",
+    });
+    return;
+  }
+
+  // 3d. ইমোজি-শুধু কমেন্ট — ছোট, নিরাপদ উত্তর (বা কোনো উত্তর নয়)
+  if (EMOJI_ONLY.test(message)) {
+    const reply = "জাযাকাল্লাহু খাইরান।";
+    await deliver(env, settings, {
+      commentId, postId, pageId: pageId || undefined, message, senderName,
+      verdict: { reply, category: "emoji_only", sensitive: false, language: "bn" },
+    });
+    return;
+  }
+
+  // 3e. সংবেদনশীল কীওয়ার্ড থাকলে Gemini-তে না পাঠিয়ে সরাসরি রিভিউ কিউ
+  //     (আর্থিক তথ্য / সাহায্যের নিশ্চয়তা যাতে AI-ও না দেয়)
+  if (SENSITIVE_KEYWORDS.some((re) => re.test(message))) {
+    await queueForReview(env, {
+      commentId, postId, pageId: pageId || undefined, message, senderName,
+      reason: "sensitive_keyword",
+    });
+    return;
+  }
+
+  // 3f. Gemini দিয়ে উত্তর তৈরি
+  let verdict: GeminiVerdict;
+  try {
+    verdict = await generateReply(env, settings, message);
+  } catch (err) {
+    await logEvent(env, "error", {
+      commentId, step: "gemini", error: String(err),
+    });
+    await queueForReview(env, {
+      commentId, postId, pageId: pageId || undefined, message, senderName,
+      reason: "gemini_failed",
+    });
+    return;
+  }
+
+  // 3g. Gemini যদি sensitive বলে, বা উত্তর খালি হয় → রিভিউ কিউ
+  if (verdict.sensitive || !verdict.reply.trim()) {
+    await queueForReview(env, {
+      commentId, postId, pageId: pageId || undefined, message, senderName,
+      reason: verdict.sensitive ? "gemini_flagged_sensitive" : "empty_reply",
+      draftReply: verdict.reply || undefined,
+      category: verdict.category,
+    });
+    return;
+  }
+
+  // 3h. নিরাপদ উত্তর → Test Mode-এ কিউতে, Live Mode-এ প্রকাশ
+  await deliver(env, settings, {
+    commentId, postId, pageId: pageId || undefined, message, senderName, verdict,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 4. Gemini — উত্তর তৈরি (Free Tier, ছোট প্রম্পট)
+// ---------------------------------------------------------------------------
+
+const DSKF_PROMPT = `তুমি দশত্তর সমাজকল্যাণ ফাউন্ডেশন (Dasattar Samaj Kallyan Foundation, DSKF)-এর
+Facebook Page-এর সহকারী। দশত্তর, পাঁচগাঁও, টংগিবাড়ী, মুন্সিগঞ্জের একটি সমাজকল্যাণ সংস্থা।
+সুর: সম্মানজনক, উষ্ণ, পেশাদার, মানবিক। প্রাসঙ্গিক হলে সংক্ষিপ্ত ইসলামিক অভিব্যক্তি ব্যবহার করো।
+
+কঠোর নিয়ম — এগুলো কখনো ভেঙো না:
+- মিথ্যা প্রতিশ্রুতি দিও না; আর্থিক সাহায্যের নিশ্চয়তা দিও না; কাউকে সাহায্যের জন্য নির্বাচিত বলো না।
+- দান/পেমেন্ট নিশ্চিত করো না; ফাউন্ডেশনের নীতি বা আর্থিক তথ্য বানিও না।
+- ব্যক্তিগত তথ্য প্রকাশ করো না; তর্ক করো না; অতিরিক্ত ইমোজি দিও না।
+- কমেন্টে টাকা, সাহায্যের আবেদন, অভিযোগ, বিতর্ক বা সংবেদনশীল বিষয় থাকলে
+  sensitive=true দাও এবং reply খালি রাখো।
+
+উত্তর: ছোট রাখো (১–২ বাক্য, সর্বোচ্চ ৩০ শব্দ)। কমেন্ট বাংলায় হলে বাংলায়,
+ইংরেজিতে হলে ইংরেজিতে উত্তর দাও।
+
+শুধু এই JSON-ই ফেরত দাও, আর কিছু নয়:
+{"reply": "...", "category": "dua|praise|inshaallah|greeting|question|help_request|complaint|emoji_only|spam|other", "sensitive": false, "language": "bn|en"}`;
+
+async function generateReply(
+  env: Env,
+  settings: Settings,
+  comment: string,
+): Promise<GeminiVerdict> {
+  const model = settings.geminiModel || env.GEMINI_MODEL || DEFAULT_SETTINGS.geminiModel;
+  const url =
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent` +
+    `?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [
+        {
+          parts: [
+            { text: DSKF_PROMPT },
+            { text: `কমেন্ট: ${comment}` },
+          ],
+        },
+      ],
+      generationConfig: { temperature: 0.4, maxOutputTokens: 200 },
+    }),
+  });
+
+  if (!res.ok) {
+    // Free-tier সীমা (429) পেরোলে নিরাপদে থামা — কোনো পেইড রিট্রাই নয়
+    throw new Error(`Gemini HTTP ${res.status}`);
+  }
+
+  const data: any = await res.json();
+  const text: string =
+    data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? "").join("") ?? "";
+
+  // JSON খুঁজে বের করা (Gemini মাঝে মাঝে ```json ব্লকে দেয়)
+  const match = text.match(/\{[\s\S]*\}/);
+  if (!match) throw new Error("Gemini returned no JSON");
+  const parsed = JSON.parse(match[0]) as GeminiVerdict;
+
+  return {
+    reply: String(parsed.reply ?? "").trim(),
+    category: parsed.category ?? "other",
+    sensitive: Boolean(parsed.sensitive),
+    language: parsed.language === "en" ? "en" : "bn",
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 5. উত্তর দেওয়া: Test Mode = কিউতে রাখা, Live Mode = প্রকাশ করা
+// ---------------------------------------------------------------------------
+
+interface DeliverInput {
+  commentId: string;
+  postId: string;
+  pageId?: string;
+  message: string;
+  senderName: string;
+  verdict: GeminiVerdict;
+}
+
+async function deliver(env: Env, settings: Settings, input: DeliverInput) {
+  // Test Mode (ডিফল্ট): প্রকাশ নয় — রিভিউ কিউতে ড্রাফটসহ রাখা হয়
+  if (!settings.liveMode) {
+    await queueForReview(env, {
+      commentId: input.commentId,
+      postId: input.postId,
+      pageId: input.pageId,
+      message: input.message,
+      senderName: input.senderName,
+      reason: "test_mode",
+      draftReply: input.verdict.reply,
+      category: input.verdict.category,
+    });
+    return;
+  }
+
+  // Live Mode: শুধু নিরাপদ উত্তর প্রকাশ করা হয় (sensitive আগেই বাদ গেছে)
+  // টোকেন: এই কমেন্টের Page-এর নিজের টোকেন, না থাকলে পুরনো fallback টোকেন।
+  const pageToken = await resolvePageToken(env, input.pageId);
+  if (!pageToken) {
+    await logEvent(env, "error", { commentId: input.commentId, step: "publish", error: "no_page_token", pageId: input.pageId ?? "" });
+    await queueForReview(env, {
+      commentId: input.commentId,
+      postId: input.postId,
+      pageId: input.pageId,
+      message: input.message,
+      senderName: input.senderName,
+      reason: "publish_failed",
+      draftReply: input.verdict.reply,
+      category: input.verdict.category,
+    });
+    return;
+  }
+  const ok = await publishReplyWithRetry(env, input.commentId, input.verdict.reply, pageToken);
+  if (ok) {
+    await incrementRateCounter(env);
+    await logEvent(env, "published", {
+      commentId: input.commentId,
+      category: input.verdict.category,
+    });
+  } else {
+    await queueForReview(env, {
+      commentId: input.commentId,
+      postId: input.postId,
+      pageId: input.pageId,
+      message: input.message,
+      senderName: input.senderName,
+      reason: "publish_failed",
+      draftReply: input.verdict.reply,
+      category: input.verdict.category,
+    });
+  }
+}
+
+// Meta Graph API: POST /{comment-id}/comments
+async function publishReplyWithRetry(
+  env: Env,
+  commentId: string,
+  reply: string,
+  pageAccessToken: string,
+): Promise<boolean> {
+  const url =
+    `https://graph.facebook.com/v21.0/${encodeURIComponent(commentId)}/comments` +
+    `?access_token=${encodeURIComponent(pageAccessToken)}`;
+
+  // ৩ বার চেষ্টা, backoff সহ (১ সেকেন্ড, ২ সেকেন্ড, ৪ সেকেন্ড)
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: reply }),
+      });
+      if (res.ok) return true;
+      // 400/403-এর মতো স্থায়ী ভুলে আর চেষ্টা নয়
+      if (res.status === 400 || res.status === 403) return false;
+    } catch {
+      // নেটওয়ার্ক ভুল — নিচে backoff-এ আবার চেষ্টা
+    }
+    await sleep(1000 * 2 ** attempt);
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------------------
+// 6. রিভিউ কিউ, লগ, রেট লিমিট, সেটিংস
+// ---------------------------------------------------------------------------
+
+interface ReviewItem {
+  commentId: string;
+  postId: string;
+  pageId?: string;
+  message: string;
+  senderName: string;
+  reason: string;
+  draftReply?: string;
+  category?: string;
+  createdAt: string;
+}
+
+async function queueForReview(env: Env, item: Omit<ReviewItem, "createdAt">) {
+  const full: ReviewItem = { ...item, createdAt: new Date().toISOString() };
+  // একেকটা রিভিউ আইটেম আলাদা কী-তে (৩০ দিনের মেয়াদ)
+  await env.DSKF_KV.put(
+    `review:${item.commentId}`,
+    JSON.stringify(full),
+    { expirationTtl: 60 * 60 * 24 * 30 },
+  );
+  // কিউয়ের তালিকায় যোগ করা (অ্যাডমিন যাতে সব দেখতে পারে)
+  const listKey = "review:list";
+  const existing = await env.DSKF_KV.get(listKey);
+  const list: string[] = existing ? JSON.parse(existing) : [];
+  if (!list.includes(item.commentId)) {
+    list.unshift(item.commentId);
+    await env.DSKF_KV.put(listKey, JSON.stringify(list.slice(0, 200)));
+  }
+  await logEvent(env, "queued_for_review", {
+    commentId: item.commentId,
+    reason: item.reason,
+  });
+}
+
+async function logEvent(env: Env, type: string, data: Record<string, unknown>) {
+  const entry = JSON.stringify({
+    type,
+    at: new Date().toISOString(),
+    ...data,
+  });
+  // লগের তালিকা (সর্বোচ্চ ৫০০টি, ৩০ দিনের মেয়াদ)
+  const listKey = "logs:list";
+  const existing = await env.DSKF_KV.get(listKey);
+  const list: string[] = existing ? JSON.parse(existing) : [];
+  list.unshift(entry);
+  await env.DSKF_KV.put(listKey, JSON.stringify(list.slice(0, 500)), {
+    expirationTtl: 60 * 60 * 24 * 30,
+  });
+  console.log(`[DSKF] ${type}`, entry);
+}
+
+async function checkRateLimit(env: Env, settings: Settings): Promise<boolean> {
+  const hour = new Date().toISOString().slice(0, 13).replace(/[-T:]/g, "");
+  const key = `rate:${hour}`;
+  const current = Number((await env.DSKF_KV.get(key)) ?? "0");
+  return current < settings.maxRepliesPerHour;
+}
+
+async function incrementRateCounter(env: Env) {
+  const hour = new Date().toISOString().slice(0, 13).replace(/[-T:]/g, "");
+  const key = `rate:${hour}`;
+  const current = Number((await env.DSKF_KV.get(key)) ?? "0");
+  // পরের ঘণ্টায় কাউন্টার নিজে থেকেই নতুন হবে; মেয়াদ ২ ঘণ্টা
+  await env.DSKF_KV.put(key, String(current + 1), {
+    expirationTtl: 60 * 60 * 2,
+  });
+}
+
+async function loadSettings(env: Env): Promise<Settings> {
+  const get = async (key: string) => env.DSKF_KV.get(`settings:${key}`);
+  const enabled = await get("enabled");
+  const liveMode = await get("live_mode");
+  const emergencyStop = await get("emergency_stop");
+  const maxPerHour = await get("max_replies_per_hour");
+  const model = await get("gemini_model");
+  const lang = await get("default_language");
+
+  return {
+    enabled: enabled === null ? DEFAULT_SETTINGS.enabled : enabled === "1",
+    // ডিফল্ট Test Mode: live_mode KV-তে "1" না থাকলে false
+    liveMode: liveMode === "1",
+    emergencyStop: emergencyStop === "1",
+    maxRepliesPerHour: maxPerHour
+      ? Number(maxPerHour)
+      : Number(env.MAX_REPLIES_PER_HOUR ?? DEFAULT_SETTINGS.maxRepliesPerHour),
+    geminiModel: model || env.GEMINI_MODEL || DEFAULT_SETTINGS.geminiModel,
+    defaultLanguage: lang || env.DEFAULT_LANGUAGE || DEFAULT_SETTINGS.defaultLanguage,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 7. নিরাপত্তা: Webhook signature যাচাই (HMAC-SHA256)
+// ---------------------------------------------------------------------------
+
+async function verifySignature(
+  rawBody: string,
+  signature: string,
+  appSecret: string,
+): Promise<boolean> {
+  // signature ফরম্যাট: "sha256=<hex>"
+  if (!signature.startsWith("sha256=")) return false;
+  const expectedHex = signature.slice("sha256=".length);
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(appSecret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const mac = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(rawBody),
+  );
+  const actualHex = [...new Uint8Array(mac)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+
+  // সময়-ভিত্তিক আক্রমণ এড়াতে ধ্রুব-সময়ের তুলনা
+  if (actualHex.length !== expectedHex.length) return false;
+  let diff = 0;
+  for (let i = 0; i < actualHex.length; i++) {
+    diff |= actualHex.charCodeAt(i) ^ expectedHex.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+// ---------------------------------------------------------------------------
+// আসল Page যুক্ত করা — KV-তে জমা, Graph API দিয়ে যাচাই
+// ---------------------------------------------------------------------------
+
+const PAGES_LIST_KEY = "pages:list";
+
+function toPublicPage(p: StoredPage): PublicPage {
+  return { id: p.id, name: p.name, pictureUrl: p.pictureUrl, active: p.active, addedAt: p.addedAt };
+}
+
+async function loadStoredPages(env: Env): Promise<StoredPage[]> {
+  const raw = await env.DSKF_KV.get(PAGES_LIST_KEY);
+  const ids: string[] = raw ? JSON.parse(raw) : [];
+  const pages: StoredPage[] = [];
+  for (const id of ids) {
+    const item = await env.DSKF_KV.get(`page:${id}`);
+    if (!item) continue;
+    try {
+      pages.push(JSON.parse(item) as StoredPage);
+    } catch {
+      // ভাঙা এন্ট্রি এড়িয়ে যান
+    }
+  }
+  return pages;
+}
+
+async function saveStoredPages(env: Env, pages: StoredPage[]): Promise<void> {
+  await env.DSKF_KV.put(PAGES_LIST_KEY, JSON.stringify(pages.map((p) => p.id)));
+  for (const p of pages) {
+    await env.DSKF_KV.put(`page:${p.id}`, JSON.stringify(p));
+  }
+}
+
+// এই Page-এর টোকেন: KV-তে যুক্ত থাকলে সেটাই, না থাকলে পুরনো
+// env fallback (শুধু PAGE_ID মিললে)।
+async function resolvePageToken(env: Env, pageId?: string): Promise<string | undefined> {
+  if (pageId) {
+    const pages = await loadStoredPages(env);
+    const found = pages.find((p) => p.id === pageId);
+    if (found) return found.accessToken;
+  }
+  if (pageId && env.PAGE_ID && pageId === env.PAGE_ID) return env.PAGE_ACCESS_TOKEN;
+  if (!pageId) return env.PAGE_ACCESS_TOKEN;
+  return undefined;
+}
+
+// Meta Graph API দিয়ে Page ID + Page Access Token যাচাই:
+// টোকেন দিয়ে Page-টি পড়া গেলে এবং ফেরত আসা id মিললে তবেই আসল।
+async function validatePageWithGraph(
+  pageId: string,
+  pageAccessToken: string,
+): Promise<{ ok: true; name: string; pictureUrl?: string } | { ok: false; error: string; error_bn: string }> {
+  let res: Response;
+  try {
+    res = await fetch(
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}` +
+        `?fields=id,name,picture{url},access_token&access_token=${encodeURIComponent(pageAccessToken)}`,
+    );
+  } catch {
+    return { ok: false, error: "graph_unreachable", error_bn: "Facebook-এর সাথে যোগাযোগ করা যাচ্ছে না — ইন্টারনেট / Meta সার্ভার দেখুন, আবার চেষ্টা করুন।" };
+  }
+  let data: any = {};
+  try {
+    data = await res.json();
+  } catch {
+    return { ok: false, error: "graph_bad_response", error_bn: "Facebook থেকে সঠিক উত্তর আসেনি — আবার চেষ্টা করুন।" };
+  }
+  if (!res.ok || data?.error) {
+    const code = data?.error?.code;
+    const message = String(data?.error?.message ?? "");
+    if (res.status === 400 || res.status === 403 || code === 190) {
+      return { ok: false, error: "invalid_token_or_page", error_bn: "Page ID বা Page Access Token মিলছে না। আপনি এই Page-এর অ্যাডমিন কিনা, আর টোকেনটা ঠিক আছে কিনা দেখুন।" };
+    }
+    if (res.status === 404) {
+      return { ok: false, error: "page_not_found", error_bn: "এই Page ID-তে কোনো Page পাওয়া যায়নি — Page ID ঠিক আছে কিনা দেখুন।" };
+    }
+    return { ok: false, error: "graph_error", error_bn: `Facebook থেকে ভুল এসেছে (${res.status}) — ${message || "আবার চেষ্টা করুন।"}` };
+  }
+  if (String(data.id ?? "") !== pageId) {
+    return { ok: false, error: "id_mismatch", error_bn: "টোকেনের Page আর দেওয়া Page ID মিলছে না — অন্য Page-এর টোকেন দিয়েছেন কিনা দেখুন।" };
+  }
+  if (data.access_token && String(data.access_token) !== pageAccessToken) {
+    return { ok: false, error: "token_mismatch", error_bn: "টোকেনের Page আর দেওয়া Page ID মিলছে না — অন্য Page-এর টোকেন দিয়েছেন কিনা দেখুন।" };
+  }
+  if (!data.name) {
+    return { ok: false, error: "no_name", error_bn: "Page-টি পড়া গেছে, কিন্তু নাম পাওয়া যায়নি — টোকেনের অনুমতি দেখুন।" };
+  }
+  return { ok: true, name: String(data.name), pictureUrl: data?.picture?.data?.url ? String(data.picture.data.url) : undefined };
+}
+
+async function handleAddPage(request: Request, env: Env): Promise<Response> {
+  let body: any;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ ok: false, error: "bad_json", error_bn: "Page ID আর Token ঠিকভাবে পাঠানো হয়নি — আবার চেষ্টা করুন।" }, 400);
+  }
+  const pageId = String(body?.pageId ?? "").trim();
+  const pageAccessToken = String(body?.pageAccessToken ?? "").trim();
+  // ঐচ্ছিক: ফর্ম থেকে দেওয়া নাম / ছবি — Meta যাচাইয়ে নাম-ছবি
+  // না পাওয়া গেলে তবেই এগুলো ব্যবহার হবে; Meta-র নামই আসল।
+  const fallbackName = String(body?.name ?? "").trim();
+  const fallbackPictureUrl = String(body?.pictureUrl ?? "").trim();
+  if (!pageId || !pageAccessToken) {
+    return json({ ok: false, error: "missing_fields", error_bn: "Page ID আর Page Access Token — দুটোই দিতে হবে।" }, 400);
+  }
+  if (!/^\d+$/.test(pageId)) {
+    return json({ ok: false, error: "bad_page_id", error_bn: "Page ID শুধু সংখ্যা হয় — Page-এর About থেকে সংখ্যাটা কপি করুন।" }, 400);
+  }
+  const checked = await validatePageWithGraph(pageId, pageAccessToken);
+  if (!checked.ok) {
+    await logEvent(env, "security", { reason: "page_add_failed", pageId, error: checked.error });
+    return json({ ok: false, error: checked.error, error_bn: checked.error_bn }, 400);
+  }
+  const verifiedName = checked.name || fallbackName;
+  const verifiedPicture = checked.pictureUrl || fallbackPictureUrl || undefined;
+  const pages = await loadStoredPages(env);
+  const now = new Date().toISOString();
+  const existing = pages.find((p) => p.id === pageId);
+  if (existing) {
+    // আগে যুক্ত থাকলে টোকেন/নাম/ছবি আপডেট করুন, অ্যাক্টিভ অবস্থা আগেরটাই থাকবে।
+    existing.name = verifiedName;
+    existing.pictureUrl = verifiedPicture;
+    existing.accessToken = pageAccessToken;
+    existing.updatedAt = now;
+    await saveStoredPages(env, pages);
+    await logEvent(env, "page_updated", { pageId, name: verifiedName });
+    return json({ ok: true, page: toPublicPage(existing), updated: true });
+  }
+  const stored: StoredPage = {
+    id: pageId,
+    name: verifiedName,
+    pictureUrl: verifiedPicture,
+    accessToken: pageAccessToken,
+    active: true,
+    addedAt: now,
+    updatedAt: now,
+  };
+  pages.push(stored);
+  await saveStoredPages(env, pages);
+  await logEvent(env, "page_added", { pageId, name: checked.name });
+  return json({ ok: true, page: toPublicPage(stored), updated: false });
+}
+
+async function handleTogglePage(env: Env, pageId: string): Promise<Response> {
+  const pages = await loadStoredPages(env);
+  const found = pages.find((p) => p.id === pageId);
+  if (!found) {
+    return json({ ok: false, error: "page_not_found", error_bn: "এই Page-টি যুক্ত করা নেই — আগে Add Page দিয়ে যুক্ত করুন।" }, 404);
+  }
+  found.active = !found.active;
+  found.updatedAt = new Date().toISOString();
+  await saveStoredPages(env, pages);
+  await logEvent(env, "page_toggled", { pageId, active: found.active });
+  return json({ ok: true, page: toPublicPage(found) });
+}
+
+async function handleDeletePage(env: Env, pageId: string): Promise<Response> {
+  const pages = await loadStoredPages(env);
+  const found = pages.find((p) => p.id === pageId);
+  if (!found) {
+    return json({ ok: false, error: "page_not_found", error_bn: "এই Page-টি যুক্ত করা নেই।" }, 404);
+  }
+  const remaining = pages.filter((p) => p.id !== pageId);
+  await env.DSKF_KV.delete(`page:${pageId}`);
+  await env.DSKF_KV.put(PAGES_LIST_KEY, JSON.stringify(remaining.map((p) => p.id)));
+  await logEvent(env, "page_deleted", { pageId });
+  return json({ ok: true, deleted: pageId });
+}
+
+// ---------------------------------------------------------------------------
+// Dashboard API helpers — /api/stats ও /api/review
+// ---------------------------------------------------------------------------
+
+// ADMIN_TOKEN যাচাই: Authorization: Bearer <token> অথবা ?token=<token>।
+// ADMIN_TOKEN সেট করা না থাকলে (লোকাল টেস্ট ছাড়া) সব অনুরোধ বাতিল হবে —
+// ড্যাশবোর্ড কখনো টোকেন ছাড়া কমেন্ট দেখতে পাবে না।
+function checkAdmin(request: Request, env: Env): boolean {
+  if (!env.ADMIN_TOKEN) return false;
+  const url = new URL(request.url);
+  const header = request.headers.get("Authorization") ?? "";
+  const bearer = header.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";
+  const query = url.searchParams.get("token") ?? "";
+  const given = bearer || query;
+  if (!given || given.length !== env.ADMIN_TOKEN.length) return false;
+  let diff = 0;
+  for (let i = 0; i < given.length; i++) {
+    diff |= given.charCodeAt(i) ^ env.ADMIN_TOKEN.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+const SENSITIVE_REASONS = new Set([
+  "sensitive_keyword",
+  "gemini_flagged_sensitive",
+]);
+
+async function loadReviewItems(env: Env): Promise<ReviewItem[]> {
+  const listRaw = await env.DSKF_KV.get("review:list");
+  const ids: string[] = listRaw ? JSON.parse(listRaw) : [];
+  const items: ReviewItem[] = [];
+  for (const id of ids.slice(0, 50)) {
+    const raw = await env.DSKF_KV.get(`review:${id}`);
+    if (!raw) continue;
+    try {
+      items.push(JSON.parse(raw) as ReviewItem);
+    } catch {
+      // ভাঙা আইটেম থাকলে এড়িয়ে যান
+    }
+  }
+  return items;
+}
+
+// লগ থেকে গণনা: মোট কমেন্ট (processed), প্রকাশিত উত্তর, রিভিউতে থাকা,
+// সংবেদনশীল কারণে আটকে থাকা। KV-তে আলাদা কাউন্টার নেই, তাই logs:list
+// (সর্বোচ্চ ৫০০টি) আর review:list থেকে হিসাব করা হয়।
+async function buildStats(env: Env) {
+  const settings = await loadSettings(env);
+  const reviewItems = await loadReviewItems(env);
+  const logsRaw = await env.DSKF_KV.get("logs:list");
+  const logs: string[] = logsRaw ? JSON.parse(logsRaw) : [];
+  let published = 0;
+  let totalSeen = 0;
+  for (const entry of logs) {
+    try {
+      const e = JSON.parse(entry) as { type?: string };
+      if (e.type === "published") published++;
+      if (e.type === "published" || e.type === "queued_for_review") totalSeen++;
+    } catch {
+      // ভাঙা লগ এড়িয়ে যান
+    }
+  }
+  const sensitiveHeld = reviewItems.filter((it) =>
+    SENSITIVE_REASONS.has(it.reason),
+  ).length;
+  return {
+    ok: true,
+    mode: settings.liveMode ? "live" : "test",
+    enabled: settings.enabled,
+    totalComments: totalSeen,
+    repliesSent: published,
+    inReview: reviewItems.length,
+    sensitiveHeld,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+    },
+  });
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}

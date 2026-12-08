@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mia Automation — ড্যাশবোর্ড</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif; background: #f2f7f2; color: #1c2b1c; }
+  header { background: #0b6b3a; color: #fff; padding: 18px 16px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 4px 0 0; font-size: 13px; opacity: .9; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 16px; }
+  .banner { background: #fff7cc; border: 1px solid #e6c200; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-weight: 600; }
+  .banner.live { background: #ffe3e3; border-color: #d33; }
+  .demo-note { background: #e8f3ff; border: 1px solid #7fb3e8; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 14px; }
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+  @media (min-width: 640px) { .cards { grid-template-columns: repeat(4, 1fr); } }
+  .card { background: #fff; border-radius: 12px; padding: 14px; border-top: 4px solid #0b6b3a; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .card .num { font-size: 28px; font-weight: 800; color: #0b6b3a; }
+  .card .label { font-size: 14px; color: #555; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab { border: 1px solid #0b6b3a; background: #fff; color: #0b6b3a; padding: 9px 16px; border-radius: 999px; cursor: pointer; font-size: 15px; }
+  .tab.active { background: #0b6b3a; color: #fff; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .item { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .item .who { font-weight: 700; }
+  .item .msg { margin: 6px 0; }
+  .item .draft { background: #eef7ee; border-radius: 8px; padding: 10px; font-size: 14px; }
+  .status { display: inline-block; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; margin-top: 8px; }
+  .status.review { background: #fff3cd; color: #7a5b00; }
+  .status.sent { background: #d4edda; color: #155724; }
+  .status.held { background: #f8d7da; color: #721c24; }
+  .soon { background: #fff; border-radius: 12px; padding: 20px; text-align: center; color: #555; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .settings { background: #fff; border-radius: 12px; padding: 14px; margin-top: 18px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .settings input { width: 100%; padding: 10px; margin: 6px 0 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; }
+  .settings button { background: #0b6b3a; color: #fff; border: 0; padding: 10px 18px; border-radius: 8px; font-size: 15px; cursor: pointer; }
+  .settings small { color: #666; }
+  footer { text-align: center; color: #777; font-size: 13px; padding: 18px; }
+  .page-row { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .page-pic { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: #0b6b3a; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; flex-shrink: 0; }
+  .page-info { flex: 1; min-width: 0; }
+  .page-info .who { font-weight: 700; }
+  .page-info .pid { font-size: 13px; color: #666; }
+  .btn { border: 0; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .btn-green { background: #0b6b3a; color: #fff; }
+  .btn-grey { background: #e0e0e0; color: #333; }
+  .btn-danger { background: #f8d7da; color: #721c24; }
+  .add-form { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .add-form input { width: 100%; padding: 10px; margin: 6px 0 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; }
+  .add-form label { font-weight: 700; font-size: 14px; }
+  .page-msg { font-size: 14px; margin: 8px 0; }
+  .page-msg.ok { color: #155724; }
+  .page-msg.err { color: #721c24; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mia Automation</h1>
+  <p>দশত্তর সমাজকল্যাণ ফাউন্ডেশন — ড্যাশবোর্ড</p>
+</header>
+
+<div class="wrap">
+  <div class="banner" id="modeBanner">🟡 Test Mode ON — এখন Facebook-এ কিছু প্রকাশ হচ্ছে না, উত্তর শুধু রিভিউতে জমা হচ্ছে।</div>
+  <div class="demo-note" id="demoNote">📌 এখন ডেমো তথ্য দেখানো হচ্ছে — এটা নমুনা, আসল নয়। Backend (Cloudflare Worker) যুক্ত করলে এখানে আসল সংখ্যা আসবে।</div>
+
+  <div class="cards">
+    <div class="card"><div class="num" id="totalComments">0</div><div class="label">মোট কমেন্ট</div></div>
+    <div class="card"><div class="num" id="repliesSent">0</div><div class="label">উত্তর দেওয়া হয়েছে</div></div>
+    <div class="card"><div class="num" id="inReview">0</div><div class="label">রিভিউতে আছে</div></div>
+    <div class="card"><div class="num" id="sensitiveHeld">0</div><div class="label">সংবেদনশীল — আটকে আছে</div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="comments">কমেন্ট</button>
+    <button class="tab" data-tab="messages">মেসেজ (শীঘ্রই আসছে)</button>
+    <button class="tab" data-tab="pages">পেজসমূহ</button>
+  </div>
+
+  <div class="panel active" id="panel-comments">
+    <div id="commentList"></div>
+  </div>
+
+  <div class="panel" id="panel-messages">
+    <div class="soon">
+      <h3>মেসেজ অটোমেশন — শীঘ্রই আসছে</h3>
+      <p>এখন শুধু কমেন্টের উত্তর চালু আছে। পরে এখানে Messenger মেসেজের উত্তর যুক্ত হবে।<br>এর জন্য আলাদা অনুমতি (pages_messaging) আর Meta App Review লাগবে।</p>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-pages">
+    <div class="add-form">
+      <h3 style="margin:0 0 6px">+ আসল Page যোগ করুন</h3>
+      <p style="font-size:14px;color:#555;margin:0 0 10px">Page ID আর Page Access Token দিলে Worker Facebook-এ যাচাই করে তারপরই Page-টি যুক্ত করবে। টোকেন শুধু আপনার নিজের Worker-এর কাছে যাবে — GitHub-এ কখনো লেখা হবে না। Page-এর অ্যাডমিন হতে হবে, আর Meta App থেকে টোকেন নিতে হবে (README-তে ধাপ আছে)। নাম খালি রাখলে Facebook-এর আসল নাম ব্যবহার হবে।</p>
+      <label>পেজের নাম (ঐচ্ছিক — খালি রাখলে Facebook-এর নাম আসবে)</label>
+      <input id="newPageName" type="text" placeholder="যেমন: MIA Digital Shop">
+      <label>Page ID (শুধু সংখ্যা) — বাধ্যতামূলক</label>
+      <input id="newPageId" type="text" inputmode="numeric" placeholder="যেমন: 61593063772829" required>
+      <label>Page Access Token — বাধ্যতামূলক</label>
+      <input id="newPageToken" type="password" placeholder="Page Access Token — চ্যাটে বা GitHub-এ পাঠাবেন না" required>
+      <label>পেজের ছবি / লোগো URL (ঐচ্ছিক)</label>
+      <input id="newPagePic" type="url" placeholder="https://… — খালি রাখলে Facebook-এর ছবি আসবে">
+      <button class="btn btn-green" id="addPageBtn">পেজ যোগ করুন</button>
+      <p class="page-msg" id="pageMsg"></p>
+    </div>
+    <div id="pageList"></div>
+    <p style="font-size:13px;color:#666" id="pageNote"></p>
+  </div>
+
+  <div class="settings">
+    <h3>Backend যুক্ত করুন</h3>
+    <label>Worker ঠিকানা (যেমন: https://dskf-ai-comment-assistant.আপনার-subdomain.workers.dev)</label>
+    <input id="workerUrl" type="text" placeholder="https://...workers.dev">
+    <label>Admin Token (Cloudflare Secret ADMIN_TOKEN — এখানে লিখলে শুধু আপনার ব্রাউজারে থাকবে, GitHub-এ যাবে না)</label>
+    <input id="adminToken" type="password" placeholder="Admin Token">
+    <button id="connectBtn">যুক্ত করুন ও আসল তথ্য আনুন</button>
+    <p><small>টোকেন কখনো এই ফাইলে বা GitHub-এ লিখবেন না। টোকেন শুধু আপনার ফোন/ব্রাউজারে সংরক্ষিত থাকে।</small></p>
+  </div>
+</div>
+
+<footer>Mia Automation — Test Mode-এ নিরাপদ, Live Mode শুধু অ্যাডমিনের অনুমতিতে।</footer>
+
+<script>
+// ডেমো তথ্য — Backend না থাকলে এটাই দেখাবে, আর স্পষ্ট লেখা থাকবে এটা ডেমো/নমুনা, আসল নয়।
+const DEMO_STATS = { totalComments: 12, repliesSent: 8, inReview: 3, sensitiveHeld: 1, mode: "test" };
+const DEMO_COMMENTS = [
+  { senderName: "ডেমো ব্যবহারকারী ১", message: "আমিন, আল্লাহ আপনাদের ভালো কাজ কবুল করুন।", draftReply: "আমিন, জাযাকাল্লাহু খাইরান। আপনার দোয়ার জন্য ধন্যবাদ।", status: "sent", statusText: "প্রকাশিত" },
+  { senderName: "ডেমো ব্যবহারকারী ২", message: "অনেক সুন্দর উদ্যোগ, এগিয়ে যান।", draftReply: "জাযাকাল্লাহু খাইরান। আপনাদের দোয়া ও সহযোগিতাই আমাদের শক্তি।", status: "sent", statusText: "প্রকাশিত" },
+  { senderName: "ডেমো ব্যবহারকারী ৩", message: "আমাকে সাহায্য দরকার, টাকা লাগবে।", draftReply: "", status: "held", statusText: "সংবেদনশীল — রিভিউতে" },
+  { senderName: "ডেমো ব্যবহারকারী ৪", message: "ইনশাআল্লাহ ভালো হবে।", draftReply: "ইনশাআল্লাহ, জাযাকাল্লাহু খাইরান।", status: "review", statusText: "রিভিউতে আছে" }
+];
+
+function statusClass(s) {
+  return s === "sent" ? "sent" : (s === "held" ? "held" : "review");
+}
+
+function render(stats, comments, isDemo) {
+  document.getElementById("totalComments").textContent = stats.totalComments;
+  document.getElementById("repliesSent").textContent = stats.repliesSent;
+  document.getElementById("inReview").textContent = stats.inReview;
+  document.getElementById("sensitiveHeld").textContent = stats.sensitiveHeld;
+  const banner = document.getElementById("modeBanner");
+  if (stats.mode === "live") {
+    banner.textContent = "🔴 Live Mode ON — নিরাপদ কমেন্টে উত্তর সরাসরি প্রকাশ হচ্ছে। সংবেদনশীল কমেন্ট এখনো রিভিউতেই যাবে।";
+    banner.classList.add("live");
+  } else {
+    banner.textContent = "🟡 Test Mode ON — এখন Facebook-এ কিছু প্রকাশ হচ্ছে না, উত্তর শুধু রিভিউতে জমা হচ্ছে।";
+    banner.classList.remove("live");
+  }
+  document.getElementById("demoNote").style.display = isDemo ? "block" : "none";
+  document.getElementById("commentList").innerHTML = comments.length ? comments.map(function (c) {
+    return '<div class="item"><div class="who">' + escapeHtml(c.senderName || "নাম নেই") + '</div>' +
+      '<p class="msg">“' + escapeHtml(c.message || "") + '”</p>' +
+      (c.draftReply ? '<div class="draft"><b>AI-এর খসড়া উত্তর:</b> ' + escapeHtml(c.draftReply) + '</div>' : '<div class="draft">খসড়া উত্তর নেই — রিভিউতে আছে।</div>') +
+      '<span class="status ' + statusClass(c.status || "review") + '">' + escapeHtml(c.statusText || "রিভিউতে আছে") + '</span></div>';
+  }).join("") : '<div class="soon"><p>এখনো কোনো আসল কমেন্ট আসেনি — Worker লাইভ হলে আসল সংখ্যা আসবে।</p></div>';
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, function (ch) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+  });
+}
+
+function showDemo() { render(DEMO_STATS, DEMO_COMMENTS, true); }
+
+async function loadFromWorker() {
+  const url = (localStorage.getItem("dskf_worker_url") || "").trim();
+  const token = localStorage.getItem("dskf_admin_token") || "";
+  if (!url) { showDemo(); return; }
+  try {
+    const headers = token ? { "Authorization": "Bearer " + token } : {};
+    const sRes = await fetch(url.replace(/\/$/, "") + "/api/stats", { headers: headers });
+    if (!sRes.ok) throw new Error("stats failed");
+    const stats = await sRes.json();
+    const rRes = await fetch(url.replace(/\/$/, "") + "/api/review", { headers: headers });
+    const review = rRes.ok ? await rRes.json() : { items: [] };
+    const comments = (review.items || []).map(function (it) {
+      const sensitive = (it.reason === "sensitive_keyword" || it.reason === "gemini_flagged_sensitive");
+      return {
+        senderName: it.senderName, message: it.message, draftReply: it.draftReply || "",
+        status: sensitive ? "held" : "review",
+        statusText: sensitive ? "সংবেদনশীল — রিভিউতে" : "রিভিউতে আছে"
+      };
+    });
+    render(stats, comments, false);
+  } catch (e) {
+    showDemo();
+  }
+}
+
+
+// ---- আসল Page যুক্ত করা (Worker-এর /api/pages/add) ----
+// Backend না থাকলে ডেমো পেজের তালিকা দেখাবে — স্পষ্ট লেখা থাকবে এটা ডেমো, আসল নয়।
+const DEMO_PAGES = [
+  { id: "61593063772829", name: "দশত্তর সমাজকল্যাণ ফাউন্ডেশন (DSKF)", pictureUrl: "", active: true, demo: true }
+];
+let realPages = null; // null = Worker যুক্ত নয়, ডেমো দেখানো হচ্ছে
+
+function workerBase() { return (localStorage.getItem("dskf_worker_url") || "").trim().replace(/\/$/, ""); }
+function adminHeaders() {
+  const token = localStorage.getItem("dskf_admin_token") || "";
+  return token ? { "Authorization": "Bearer " + token, "Content-Type": "application/json" } : { "Content-Type": "application/json" };
+}
+function pageMsg(text, ok) {
+  const el = document.getElementById("pageMsg");
+  el.textContent = text;
+  el.className = "page-msg " + (ok ? "ok" : "err");
+}
+function renderPages() {
+  const list = document.getElementById("pageList");
+  const note = document.getElementById("pageNote");
+  const pages = realPages === null ? DEMO_PAGES : realPages;
+  const isDemo = realPages === null;
+  list.innerHTML = pages.map(function (pg, i) {
+    const pic = pg.pictureUrl
+      ? '<img class="page-pic" src="' + escapeHtml(pg.pictureUrl) + '" alt="">'
+      : '<div class="page-pic">' + escapeHtml((pg.name || "?").trim().charAt(0)) + '</div>';
+    const toggle = isDemo
+      ? '<button class="btn ' + (pg.active ? "btn-green" : "btn-grey") + '" disabled>' + (pg.active ? "অ্যাক্টিভ" : "ডিঅ্যাক্টিভ") + '</button>'
+      : '<button class="btn ' + (pg.active ? "btn-green" : "btn-grey") + '" onclick="togglePage(\'' + escapeHtml(pg.id) + '\')">' + (pg.active ? "অ্যাক্টিভ" : "ডিঅ্যাক্টিভ") + '</button>';
+    const del = isDemo
+      ? ""
+      : '<button class="btn btn-danger" onclick="deletePage(\'' + escapeHtml(pg.id) + '\', \'' + escapeHtml(pg.name || "") + '\')">মুছুন</button>';
+    return '<div class="page-row">' + pic +
+      '<div class="page-info"><div class="who">' + (i + 1) + ". " + escapeHtml(pg.name || "নাম নেই") + (isDemo ? " (ডেমো)" : "") + '</div>' +
+      '<div class="pid">Page ID: ' + escapeHtml(pg.id) + '</div></div>' + toggle + del + '</div>';
+  }).join("") || '<div class="soon"><p>এখনো কোনো Page যুক্ত করা হয়নি — উপরের ফর্ম থেকে প্রথম Page-টি যোগ করুন।</p></div>';
+  note.textContent = isDemo
+    ? "ডেমো তালিকা দেখানো হচ্ছে — এটা নমুনা, আসল নয়। আসল Page যোগ করতে প্রথমে নিচের Backend যুক্ত করুন, তারপর এখানে Page ID আর Token দিন।"
+    : "আসল তালিকা — Worker-এর KV-তে জমা আছে। অ্যাক্টিভ Page-এর কমেন্টই শুধু প্রসেস হবে; ডিঅ্যাক্টিভ করলে ওই Page-এর কমেন্ট থেমে যাবে।";
+}
+async function loadPages() {
+  const url = workerBase();
+  if (!url) { realPages = null; renderPages(); return; }
+  try {
+    const res = await fetch(url + "/api/pages", { headers: adminHeaders() });
+    if (!res.ok) throw new Error("pages failed");
+    const data = await res.json();
+    realPages = data.pages || [];
+    renderPages();
+  } catch (e) {
+    realPages = null; renderPages();
+  }
+}
+async function addPage() {
+  const url = workerBase();
+  if (!url) { pageMsg("আগে নিচে Backend যুক্ত করুন (Worker ঠিকানা + Admin Token) — তারপর আসল Page যোগ করা যাবে।", false); return; }
+  const pageName = document.getElementById("newPageName").value.trim();
+  const pageId = document.getElementById("newPageId").value.trim();
+  const pageAccessToken = document.getElementById("newPageToken").value.trim();
+  const pagePic = document.getElementById("newPagePic").value.trim();
+  if (!pageId || !pageAccessToken) { pageMsg("Page ID আর Page Access Token — দুটোই দিতে হবে।", false); return; }
+  if (!/^\d+$/.test(pageId)) { pageMsg("Page ID শুধু সংখ্যা হয় — Page-এর About থেকে সংখ্যাটা কপি করুন।", false); return; }
+  pageMsg("Facebook-এ যাচাই করা হচ্ছে…", true);
+  try {
+    const res = await fetch(url + "/api/pages/add", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ pageId: pageId, pageAccessToken: pageAccessToken, name: pageName || undefined, pictureUrl: pagePic || undefined }) });
+    const data = await res.json().catch(function () { return {}; });
+    if (!res.ok || !data.ok) { pageMsg(data.error_bn || data.error || "Page যোগ করা যায়নি — আবার চেষ্টা করুন।", false); return; }
+    document.getElementById("newPageName").value = "";
+    document.getElementById("newPageId").value = "";
+    document.getElementById("newPageToken").value = "";
+    document.getElementById("newPagePic").value = "";
+    pageMsg("✅ “" + (data.page ? data.page.name : pageId) + "” যুক্ত হয়েছে — অ্যাক্টিভ অবস্থায় আছে।", true);
+    await loadPages();
+  } catch (e) {
+    pageMsg("Worker-এর সাথে যোগাযোগ করা যাচ্ছে না — Worker ঠিকানা ঠিক আছে কিনা দেখুন।", false);
+  }
+}
+async function togglePage(id) {
+  const url = workerBase();
+  if (!url) return;
+  try {
+    const res = await fetch(url + "/api/pages/" + encodeURIComponent(id) + "/toggle", { method: "POST", headers: adminHeaders() });
+    if (!res.ok) throw new Error("toggle failed");
+    await loadPages();
+  } catch (e) { pageMsg("অবস্থা বদলানো যায়নি — আবার চেষ্টা করুন।", false); }
+}
+async function deletePage(id, name) {
+  const url = workerBase();
+  if (!url) return;
+  if (!confirm("“" + name + "” Page-টি কি সত্যিই মুছে ফেলবেন? এরপর ওই Page-এর কমেন্ট আর প্রসেস হবে না।")) return;
+  try {
+    const res = await fetch(url + "/api/pages/" + encodeURIComponent(id), { method: "DELETE", headers: adminHeaders() });
+    if (!res.ok) throw new Error("delete failed");
+    pageMsg("Page-টি মুছে ফেলা হয়েছে।", true);
+    await loadPages();
+  } catch (e) { pageMsg("মুছে ফেলা যায়নি — আবার চেষ্টা করুন।", false); }
+}
+document.getElementById("addPageBtn").addEventListener("click", addPage);
+renderPages();
+
+// ট্যাব বদলানো
+document.querySelectorAll(".tab").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    document.querySelectorAll(".tab").forEach(function (b) { b.classList.remove("active"); });
+    btn.classList.add("active");
+    document.querySelectorAll(".panel").forEach(function (p) { p.classList.remove("active"); });
+    document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+// Backend যুক্ত করা — টোকেন শুধু ব্রাউজারে থাকে, ফাইলে নয়
+document.getElementById("workerUrl").value = localStorage.getItem("dskf_worker_url") || "";
+document.getElementById("connectBtn").addEventListener("click", function () {
+  localStorage.setItem("dskf_worker_url", document.getElementById("workerUrl").value.trim());
+  localStorage.setItem("dskf_admin_token", document.getElementById("adminToken").value.trim());
+  loadFromWorker();
+  loadPages();
+});
+
+showDemo();
+loadFromWorker();
+loadPages();
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+# DSKF AI Comment Assistant — Cloudflare Workers কনফিগারেশন
+# ⚠️ এখানে কোনো আসল টোকেন / API কী লিখবেন না।
+#    Secret-গুলো Cloudflare Secrets-এ রাখতে হবে (README দেখুন)।
+#    GitHub Pages-এ index.html থাকবে (সামনের দিক), আর এই Worker
+#    Backend হিসেবে চলবে (মেসেজ/কমেন্ট KV-তে জমা থাকবে)।
+
+name = "dskf-ai-comment-assistant"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Vars — Secret নয়, এগুলো বদলানো নিরাপদ
+[vars]
+PAGE_ID = "" # DSKF Facebook Page ID — Page-এর About থেকে নিন, এখানে বসান
+GEMINI_MODEL = "gemini-2.0-flash" # Free Tier মডেল
+DEFAULT_LANGUAGE = "bn"
+MAX_REPLIES_PER_HOUR = "20"
+
+# Cloudflare KV — ডুপ্লিকেট সুরক্ষা, রিভিউ কিউ, লগ, সেটিংস
+[[kv_namespaces]]
+binding = "DSKF_KV"
+id = "PASTE_YOUR_KV_NAMESPACE_ID_HERE"
+preview_id = "PASTE_YOUR_KV_PREVIEW_ID_HERE"
+
+# Secrets (wrangler secret put দিয়ে সেট করতে হবে — কখনো এই ফাইলে নয়):
+#   PAGE_ACCESS_TOKEN      — Facebook Page Access Token (ঐচ্ছিক fallback — শুধু
+#                            KV-তে কোনো Page যুক্ত না থাকলে আর PAGE_ID মিললে কাজে লাগে)
+#   GEMINI_API_KEY         — Google AI Studio Gemini API Key
+#   META_APP_SECRET        — Meta App Secret (App Settings > Basic)
+#   WEBHOOK_VERIFY_TOKEN   — নিজে বানানো গোপন শব্দ, Meta Webhook-এ একইটা বসাতে হবে
+#   ADMIN_TOKEN            — ড্যাশবোর্ড API (/api/stats, /api/review, /api/pages) এর জন্য গোপন টোকেন
+#
+# আসল Page যুক্ত করা: প্রতিটি Page-এর Page Access Token ড্যাশবোর্ড থেকে
+#   POST /api/pages দিয়ে পাঠানো হয়, Worker Graph API দিয়ে যাচাই করে
+#   KV-তে (page:<id>) জমা রাখে — এই ফাইলে বা GitHub-এ কখনো লেখা হয় না।

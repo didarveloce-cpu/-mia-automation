@@ -1,0 +1,10 @@
+# DSKF AI Comment Assistant — লোকাল টেস্টের জন্য উদাহরণ
+# ফাইলটি কপি করে .dev.vars নামে নতুন ফাইল বানান, তারপর আসল মান বসান।
+# ⚠️ .dev.vars ফাইলটি কখনো Git-এ / কাউকে পাঠাবেন না।
+#    আসল মান শুধু আপনার কম্পিউটারে আর Cloudflare Secrets-এ থাকবে।
+
+PAGE_ACCESS_TOKEN="PASTE_PAGE_ACCESS_TOKEN_HERE"
+GEMINI_API_KEY="PASTE_GEMINI_API_KEY_HERE"
+META_APP_SECRET="PASTE_META_APP_SECRET_HERE"
+WEBHOOK_VERIFY_TOKEN="PASTE_A_SECRET_VERIFY_TOKEN_HERE"
+ADMIN_TOKEN="PASTE_A_SECRET_ADMIN_TOKEN_HERE"
