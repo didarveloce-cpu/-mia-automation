@@ -54,11 +54,6 @@
   .nav-item .badge{margin-left:auto;font-size:11.5px;font-weight:700;background:var(--red);color:#fff;
     border-radius:999px;padding:1px 8px;min-width:24px;text-align:center}
   .side-foot{margin-top:auto;padding:10px 12px;border-top:1px solid rgba(255,255,255,.08)}
-  .robot-card{display:flex;align-items:center;gap:10px;border-radius:10px;padding:9px 10px;margin-bottom:8px;color:#fff;
-    background:linear-gradient(160deg,#1d4ed8 0%,#0ea5e9 55%,#22d3ee 100%)}
-  .robot-card svg{flex:0 0 auto}
-  .robot-card b{display:block;font-size:13px;line-height:1.25}
-  .robot-card span{font-size:11.5px;color:#e0f2fe}
   .admin-chip{display:flex;align-items:center;gap:10px;padding:4px}
   .avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:#334155;color:#fff;
     display:grid;place-items:center;font-weight:700;font-size:15px;overflow:hidden}
@@ -391,16 +386,6 @@
         যোগাযোগ করুন</button>
     </nav>
     <div class="side-foot">
-      <div class="robot-card">
-        <svg width="30" height="28" viewBox="0 0 86 76" fill="none" aria-hidden="true">
-          <rect x="18" y="14" width="50" height="44" rx="12" fill="#fff"/>
-          <circle cx="35" cy="34" r="6" fill="#0ea5e9"/><circle cx="51" cy="34" r="6" fill="#0ea5e9"/>
-          <path d="M35 47h16" stroke="#0ea5e9" stroke-width="3" stroke-linecap="round"/>
-          <path d="M43 14V6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="43" cy="5" r="3" fill="#facc15"/>
-        </svg>
-        <div><b>Automate. Engage. Grow.</b><span>Mia Automation</span></div>
-      </div>
       <div class="admin-chip">
         <div class="avatar">A</div>
         <div><div class="nm">Admin</div><div class="rl">Super Admin</div></div>
@@ -498,12 +483,12 @@
           <form class="add-form" id="add-page-form" hidden>
             <div>
               <label for="page-name-input">পেজের নাম</label>
-              <input type="text" id="page-name-input" placeholder="যেমন: MIA Digital Shop" autocomplete="off" />
+              <input type="text" id="page-name-input" placeholder="Page-এর নাম লিখুন" autocomplete="off" />
               <p class="hint">আপনার Facebook Page-এ যে নামটা আছে, হুবহু সেই নাম লিখুন।</p>
             </div>
             <div>
               <label for="page-id-input">Page ID</label>
-              <input type="text" id="page-id-input" inputmode="numeric" placeholder="যেমন: 109283746556677" autocomplete="off" />
+              <input type="text" id="page-id-input" inputmode="numeric" placeholder="Page ID লিখুন" autocomplete="off" />
               <p class="hint">কোথা থেকে নেবেন: Facebook Page-এর About অংশে, অথবা Meta Business Suite → Settings → Page Info-তে।</p>
             </div>
             <div>
@@ -652,11 +637,11 @@
           <form class="add-form" id="v-add-page-form" hidden>
             <div>
               <label for="v-page-name-input">পেজের নাম</label>
-              <input type="text" id="v-page-name-input" placeholder="যেমন: MIA Digital Shop" autocomplete="off" />
+              <input type="text" id="v-page-name-input" placeholder="Page-এর নাম লিখুন" autocomplete="off" />
             </div>
             <div>
               <label for="v-page-id-input">Page ID</label>
-              <input type="text" id="v-page-id-input" inputmode="numeric" placeholder="যেমন: 109283746556677" autocomplete="off" />
+              <input type="text" id="v-page-id-input" inputmode="numeric" placeholder="Page ID লিখুন" autocomplete="off" />
               <p class="hint">কোথা থেকে নেবেন: Facebook Page-এর About অংশে, অথবা Meta Business Suite → Settings → Page Info-তে।</p>
             </div>
             <div>
@@ -825,7 +810,7 @@
             <form class="add-form" id="backend-form">
               <div>
                 <label for="worker-url-input">Worker-এর ঠিকানা (URL)</label>
-                <input type="url" id="worker-url-input" placeholder="যেমন: https://mia-automation.workers.dev" autocomplete="off" />
+                <input type="url" id="worker-url-input" placeholder="Worker-এর ঠিকানা লিখুন" autocomplete="off" />
                 <p class="hint">কোথা থেকে নেবেন: Cloudflare Dashboard → Workers &amp; Pages → আপনার Worker — ওখানেই ঠিকানাটা দেখা যায়।</p>
               </div>
               <div>
