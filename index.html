@@ -17,7 +17,7 @@
     --line:#e3e8f0; --line-strong:#c9d2e0;
     --green:#16a34a; --amber:#b45309; --amber-bg:#fef3c7; --red:#dc2626;
     --fb:#1877f2; --wa:#25d366; --mail:#ea4335;
-    --radius:14px; --sidebar-w:248px;
+    --radius:14px; --sidebar-w:232px;
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
@@ -33,7 +33,7 @@
   .sidebar{flex:0 0 var(--sidebar-w);width:var(--sidebar-w);position:sticky;top:0;
     height:100vh;height:100dvh;display:flex;flex-direction:column;z-index:30;
     background:linear-gradient(180deg,var(--navy) 0%,var(--navy-2) 100%);color:#fff}
-  .side-top{padding:20px 18px 8px}
+  .side-top{padding:14px 16px 6px}
   .brand{display:flex;align-items:center;gap:8px}
   .brand .logo{font-size:26px;font-weight:800;letter-spacing:.01em;line-height:1}
   .brand .logo .g{color:#22c55e}
@@ -42,10 +42,10 @@
   .brand svg{flex:0 0 auto}
   .brand-sub{margin:8px 0 0;font-size:14.5px;font-weight:600;color:#dbe4f5}
   .brand-sub-bn{margin:2px 0 0;font-size:13px;color:#9fb0d0}
-  .side-nav{padding:14px 12px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
-  .nav-item{appearance:none;cursor:pointer;text-align:left;width:100%;display:flex;align-items:center;gap:11px;
-    font-size:15px;font-weight:600;color:#c3cede;background:none;border:0;border-radius:9px;
-    padding:10px 12px;min-height:44px}
+  .side-nav{padding:10px 10px;display:flex;flex-direction:column;gap:1px;overflow-y:auto}
+  .nav-item{appearance:none;cursor:pointer;text-align:left;width:100%;display:flex;align-items:center;gap:10px;
+    font-size:14.5px;font-weight:600;color:#c3cede;background:none;border:0;border-radius:8px;
+    padding:8px 10px;min-height:38px}
   .nav-item svg{flex:0 0 auto;color:#8fa3c8}
   .nav-item:hover{background:rgba(255,255,255,.08);color:#fff}
   .nav-item:hover svg{color:#fff}
@@ -53,15 +53,8 @@
   .nav-item.active svg{color:#fff}
   .nav-item .badge{margin-left:auto;font-size:11.5px;font-weight:700;background:var(--red);color:#fff;
     border-radius:999px;padding:1px 8px;min-width:24px;text-align:center}
-  .side-foot{margin-top:auto;padding:14px}
-  .robot-card{border-radius:14px;padding:16px 14px;text-align:center;color:#fff;
-    background:linear-gradient(160deg,#1d4ed8 0%,#0ea5e9 55%,#22d3ee 100%)}
-  .robot-card svg{display:block;margin:0 auto 6px}
-  .robot-card b{font-size:16px}
-  .robot-card p{margin:4px 0 10px;font-size:13.5px;color:#e0f2fe}
-  .robot-pill{display:inline-block;background:#86efac;color:#052e16;font-weight:700;font-size:13.5px;
-    border-radius:999px;padding:5px 16px}
-  .admin-chip{margin-top:12px;display:flex;align-items:center;gap:10px;padding:6px 4px}
+  .side-foot{margin-top:auto;padding:10px 12px;border-top:1px solid rgba(255,255,255,.08)}
+  .admin-chip{display:flex;align-items:center;gap:10px;padding:4px}
   .avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:#334155;color:#fff;
     display:grid;place-items:center;font-weight:700;font-size:15px;overflow:hidden}
   .avatar img{width:100%;height:100%;object-fit:cover;display:block}
@@ -191,6 +184,9 @@
     width:100%;font:inherit;font-size:15px;color:var(--ink);background:#fff;border:1px solid var(--line-strong);
     border-radius:9px;padding:9px 12px;min-height:44px}
   .add-form input:focus{border-color:var(--blue);outline:none}
+  .add-form textarea{width:100%;font:inherit;font-size:15px;color:var(--ink);background:#fff;border:1px solid var(--line-strong);
+    border-radius:9px;padding:9px 12px;min-height:88px;resize:vertical}
+  .add-form textarea:focus{border-color:var(--blue);outline:none}
   .hint{font-size:13px;color:var(--ink-3);margin:4px 0 0}
   .hint.warn{color:var(--red);font-weight:600}
   .btn{appearance:none;cursor:pointer;font:inherit;font-weight:600;font-size:14.5px;border-radius:9px;
@@ -385,24 +381,11 @@
       <button class="nav-item" type="button" data-view="settings">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
         Settings</button>
+      <button class="nav-item" type="button" data-view="contact">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2Z"/><path d="m22 6-10 7L2 6"/></svg>
+        যোগাযোগ করুন</button>
     </nav>
     <div class="side-foot">
-      <div class="robot-card">
-        <svg width="86" height="76" viewBox="0 0 86 76" fill="none" aria-hidden="true">
-          <rect x="18" y="14" width="50" height="44" rx="12" fill="#fff"/>
-          <circle cx="35" cy="34" r="6" fill="#0ea5e9"/><circle cx="51" cy="34" r="6" fill="#0ea5e9"/>
-          <circle cx="37" cy="32" r="2" fill="#fff"/><circle cx="53" cy="32" r="2" fill="#fff"/>
-          <path d="M35 47h16" stroke="#0ea5e9" stroke-width="3" stroke-linecap="round"/>
-          <path d="M43 14V6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="43" cy="5" r="3" fill="#facc15"/>
-          <rect x="10" y="30" width="8" height="18" rx="4" fill="#bae6fd"/>
-          <rect x="68" y="30" width="8" height="18" rx="4" fill="#bae6fd"/>
-          <path d="M30 58h26l-3 10H33l-3-10Z" fill="#fff"/>
-        </svg>
-        <b>Automate. Engage. Grow.</b>
-        <p>আপনার ব্যবসার<br />সেরা সহকারী</p>
-        <span class="robot-pill">Mia Automation</span>
-      </div>
       <div class="admin-chip">
         <div class="avatar">A</div>
         <div><div class="nm">Admin</div><div class="rl">Super Admin</div></div>
@@ -630,6 +613,10 @@
           <h2>Grow Your Business<br />with Mia Automation<span>স্মার্ট অটোমেশনের মাধ্যমে<br />আপনার সময় বাঁচান</span></h2>
           <p>প্রথম Page-টি যোগ করুন, Test Mode-এ খসড়া উত্তর দেখুন — তারপর Live করুন।</p>
           <button class="btn" type="button" id="get-started-btn">Get Started →</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <a class="btn" href="https://www.facebook.com/profile.php?id=61593063772829" target="_blank" rel="noopener">Messenger-এ মেসেজ করুন</a>
+            <button class="btn" type="button" id="grow-contact-btn">যোগাযোগ করুন →</button>
+          </div>
           <div class="chart" aria-hidden="true"><i style="height:26px"></i><i style="height:44px"></i><i style="height:34px"></i><i style="height:58px"></i><i style="height:48px"></i></div>
         </section>
       </div>
@@ -875,6 +862,41 @@
         </div>
       </section>
 
+      <!-- ============ View: Contact ============ -->
+      <section class="view" id="view-contact" hidden aria-label="যোগাযোগ করুন">
+        <div class="card span12">
+          <div class="card-head">
+            <div>
+              <h2>যোগাযোগ করুন — Contact</h2>
+              <p class="sub">কোড বা সার্ভিস পেতে চাইলে Messenger-এ মেসেজ করুন, অথবা নিচের ফর্মে বার্তা লিখে পাঠান।</p>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+            <a class="btn primary" href="https://www.facebook.com/profile.php?id=61593063772829" target="_blank" rel="noopener">Messenger-এ মেসেজ করুন</a>
+            <button class="btn" type="button" id="contact-focus-btn">বার্তা লিখুন ↓</button>
+          </div>
+          <p class="hint">Messenger-এ মেসেজ করলে সরাসরি Muhammad Ummah প্রোফাইলে যাবে — এটাই যোগাযোগের প্রধান মাধ্যম।</p>
+          <form class="add-form" id="contact-form">
+            <div>
+              <label for="contact-name">আপনার নাম</label>
+              <input type="text" id="contact-name" placeholder="আপনার নাম লিখুন" autocomplete="off" required />
+            </div>
+            <div>
+              <label for="contact-message">বার্তা</label>
+              <textarea id="contact-message" rows="3" placeholder="কোড বা সার্ভিস সম্পর্কে কী জানতে চান লিখুন" required></textarea>
+            </div>
+            <div class="full" style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn primary" type="submit">বার্তা পাঠান</button>
+            </div>
+            <p class="form-status full" id="contact-status" role="status"></p>
+          </form>
+          <p class="hint" style="margin-top:10px">সতর্কতা: এই বার্তাটি এখন শুধু এই ড্যাশবোর্ডে জমা থাকছে — এখনো ইমেইল বা মেসেঞ্জারে পাঠানো হয় না, কারণ Backend যুক্ত হয়নি। জরুরি হলে উপরের Messenger বাটনে মেসেজ করুন।</p>
+          <h3 style="margin:22px 0 4px;font-size:18px">জমা থাকা বার্তা <span id="contact-count">(০)</span></h3>
+          <div id="contact-list"></div>
+          <div class="empty" id="contact-empty"><b>এখনো কোনো বার্তা আসেনি।</b><br />কেউ ফর্মে বার্তা লিখলে এখানে জমা থাকবে।</div>
+        </div>
+      </section>
+
     </main>
 
     <footer>
@@ -928,11 +950,44 @@
     renderActivity();
   }
 
+  // ---------- Contact: visitor messages saved in this dashboard only ----------
+  var CONTACT_MESSAGES = loadJSON("mia_contact_messages", []); // {name, message, time}
+  function renderContact(){
+    var list = $("contact-list");
+    var shown = CONTACT_MESSAGES.filter(function(m){ return matchQuery(m.name + " " + m.message); });
+    list.innerHTML = shown.map(function(m){
+      return '<div class="page-card" style="text-align:left"><div class="nm">' + esc(m.name) + '</div>' +
+        '<div class="fans" style="white-space:pre-wrap">' + esc(m.message) + '</div>' +
+        '<div class="st">' + esc(m.time) + '</div></div>';
+    }).join("");
+    var empty = $("contact-empty");
+    if (empty) empty.hidden = shown.length > 0;
+    var c = $("contact-count");
+    if (c) c.textContent = "(" + bn(CONTACT_MESSAGES.length) + ")";
+  }
+  document.getElementById("contact-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = $("contact-name").value.trim();
+    var msg = $("contact-message").value.trim();
+    if (!name || !msg) { $("contact-status").textContent = "নাম আর বার্তা — দুটোই লিখতে হবে।"; return; }
+    CONTACT_MESSAGES.unshift({ name: name, message: msg, time: new Date().toLocaleString("bn-BD") });
+    CONTACT_MESSAGES = CONTACT_MESSAGES.slice(0, 50);
+    saveJSON("mia_contact_messages", CONTACT_MESSAGES);
+    $("contact-form").reset();
+    $("contact-status").textContent = "আপনার বার্তা পৌঁছেছে — শীঘ্রই উত্তর দেওয়া হবে।";
+    renderContact();
+    logLocalEvent("যোগাযোগ ফর্মে বার্তা এসেছে: " + name);
+    toast("আপনার বার্তা পৌঁছেছে — শীঘ্রই উত্তর দেওয়া হবে।");
+  });
+  document.getElementById("contact-focus-btn").addEventListener("click", function(){
+    $("contact-name").focus();
+  });
+
   // ---------- Views: every sidebar menu switches a real view ----------
   var VIEW_TITLES = {
     dashboard: "Dashboard", pages: "All Pages", comments: "Auto Comment", messages: "Auto Message",
     rules: "Auto Reply Rules", knowledge: "AI Knowledge Base", inbox: "Inbox",
-    analytics: "Analytics", logs: "Logs & History", settings: "Settings"
+    analytics: "Analytics", logs: "Logs & History", settings: "Settings", contact: "যোগাযোগ করুন"
   };
   var currentView = "dashboard";
   function showView(key){
@@ -1368,6 +1423,7 @@
     el.addEventListener("click", function(){ showView("settings"); toast("Admin — Super Admin (আপনি)।"); });
   });
   $("get-started-btn").addEventListener("click", function(){ showView("settings"); });
+  $("grow-contact-btn").addEventListener("click", function(){ showView("contact"); });
 
   // ---------- Backend: Worker URL + Admin Token ----------
   function workerBase(){ return workerUrl.replace(/\/$/, ""); }
@@ -1489,7 +1545,7 @@
   } else {
     setWorkerStatus("এখনো যুক্ত হয়নি");
   }
-  renderPages(); renderInbox(); renderComments(); renderMessages(); renderActivity(); renderOverview();
+  renderPages(); renderInbox(); renderComments(); renderMessages(); renderActivity(); renderOverview(); renderContact();
   renderRules(); renderKB(); renderAuto();
   var startView = (location.hash || "").replace("#", "");
   showView(VIEW_TITLES[startView] ? startView : "dashboard");
