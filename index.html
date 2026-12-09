@@ -54,6 +54,11 @@
   .nav-item .badge{margin-left:auto;font-size:11.5px;font-weight:700;background:var(--red);color:#fff;
     border-radius:999px;padding:1px 8px;min-width:24px;text-align:center}
   .side-foot{margin-top:auto;padding:10px 12px;border-top:1px solid rgba(255,255,255,.08)}
+  .robot-card{display:flex;align-items:center;gap:10px;border-radius:10px;padding:9px 10px;margin-bottom:8px;color:#fff;
+    background:linear-gradient(160deg,#1d4ed8 0%,#0ea5e9 55%,#22d3ee 100%)}
+  .robot-card svg{flex:0 0 auto}
+  .robot-card b{display:block;font-size:13px;line-height:1.25}
+  .robot-card span{font-size:11.5px;color:#e0f2fe}
   .admin-chip{display:flex;align-items:center;gap:10px;padding:4px}
   .avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:#334155;color:#fff;
     display:grid;place-items:center;font-weight:700;font-size:15px;overflow:hidden}
@@ -386,6 +391,16 @@
         যোগাযোগ করুন</button>
     </nav>
     <div class="side-foot">
+      <div class="robot-card">
+        <svg width="30" height="28" viewBox="0 0 86 76" fill="none" aria-hidden="true">
+          <rect x="18" y="14" width="50" height="44" rx="12" fill="#fff"/>
+          <circle cx="35" cy="34" r="6" fill="#0ea5e9"/><circle cx="51" cy="34" r="6" fill="#0ea5e9"/>
+          <path d="M35 47h16" stroke="#0ea5e9" stroke-width="3" stroke-linecap="round"/>
+          <path d="M43 14V6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="43" cy="5" r="3" fill="#facc15"/>
+        </svg>
+        <div><b>Automate. Engage. Grow.</b><span>Mia Automation</span></div>
+      </div>
       <div class="admin-chip">
         <div class="avatar">A</div>
         <div><div class="nm">Admin</div><div class="rl">Super Admin</div></div>
