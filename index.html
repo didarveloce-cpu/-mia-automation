@@ -1,955 +1,1499 @@
 <!doctype html>
 <html lang="bn">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light" />
-    <link rel="icon" href="data:," />
-    <title>Mia Automation</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <style>
-      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
-      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>Mia Automation — Social Media Automation Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --navy:#0a1730; --navy-2:#0d2150; --blue:#2563eb; --blue-dark:#1d4ed8;
+    --bg:#eef2f8; --surface:#ffffff; --panel:#f7f9fc; --hover:#f1f5fb;
+    --ink:#111827; --ink-2:#3d454f; --ink-3:#6b7280;
+    --line:#e3e8f0; --line-strong:#c9d2e0;
+    --green:#16a34a; --amber:#b45309; --amber-bg:#fef3c7; --red:#dc2626;
+    --fb:#1877f2; --wa:#25d366; --mail:#ea4335;
+    --radius:14px; --sidebar-w:248px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:15.5px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:var(--blue-dark)}
+  button{font:inherit}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .app{display:flex;align-items:stretch;min-height:100vh;width:100%}
 
-      :root{
-        --bg:#ffffff;
-        --surface:#ffffff;
-        --panel:#f9fafb;
-        --hover:#f3f4f6;
-        --ink:#111418;
-        --ink-2:#3d454f;
-        --ink-3:#68707a;
-        --line:#e3e6e9;
-        --line-strong:#c9ced4;
-        --btn:#111418;
-        --btn-hover:#000000;
-        --green:#1a7f37;
-        --amber:#b54708;
-        --red:#b42318;
-        --red-ink:#b42318;
-        --radius:10px;
-        --sidebar-w:264px;
-      }
-      *{box-sizing:border-box}
-      html{scroll-behavior:smooth}
-      body{
-        margin:0;
-        background:var(--bg);
-        color:var(--ink);
-        font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,-apple-system,"Segoe UI",sans-serif;
-        font-size:16px;
-        line-height:1.6;
-        -webkit-font-smoothing:antialiased;
-      }
-      a{color:var(--ink)}
-      :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  /* ---------- Sidebar (dark navy) ---------- */
+  .sidebar{flex:0 0 var(--sidebar-w);width:var(--sidebar-w);position:sticky;top:0;
+    height:100vh;height:100dvh;display:flex;flex-direction:column;z-index:30;
+    background:linear-gradient(180deg,var(--navy) 0%,var(--navy-2) 100%);color:#fff}
+  .side-top{padding:20px 18px 8px}
+  .brand{display:flex;align-items:center;gap:8px}
+  .brand .logo{font-size:26px;font-weight:800;letter-spacing:.01em;line-height:1}
+  .brand .logo .g{color:#22c55e}
+  .brand .logo .w{color:#fff}
+  .brand .logo .r{color:#ef4444}
+  .brand svg{flex:0 0 auto}
+  .brand-sub{margin:8px 0 0;font-size:14.5px;font-weight:600;color:#dbe4f5}
+  .brand-sub-bn{margin:2px 0 0;font-size:13px;color:#9fb0d0}
+  .side-nav{padding:14px 12px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+  .nav-item{appearance:none;cursor:pointer;text-align:left;width:100%;display:flex;align-items:center;gap:11px;
+    font-size:15px;font-weight:600;color:#c3cede;background:none;border:0;border-radius:9px;
+    padding:10px 12px;min-height:44px}
+  .nav-item svg{flex:0 0 auto;color:#8fa3c8}
+  .nav-item:hover{background:rgba(255,255,255,.08);color:#fff}
+  .nav-item:hover svg{color:#fff}
+  .nav-item.active{background:var(--blue);color:#fff}
+  .nav-item.active svg{color:#fff}
+  .nav-item .badge{margin-left:auto;font-size:11.5px;font-weight:700;background:var(--red);color:#fff;
+    border-radius:999px;padding:1px 8px;min-width:24px;text-align:center}
+  .side-foot{margin-top:auto;padding:14px}
+  .robot-card{border-radius:14px;padding:16px 14px;text-align:center;color:#fff;
+    background:linear-gradient(160deg,#1d4ed8 0%,#0ea5e9 55%,#22d3ee 100%)}
+  .robot-card svg{display:block;margin:0 auto 6px}
+  .robot-card b{font-size:16px}
+  .robot-card p{margin:4px 0 10px;font-size:13.5px;color:#e0f2fe}
+  .robot-pill{display:inline-block;background:#86efac;color:#052e16;font-weight:700;font-size:13.5px;
+    border-radius:999px;padding:5px 16px}
+  .admin-chip{margin-top:12px;display:flex;align-items:center;gap:10px;padding:6px 4px}
+  .avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:#334155;color:#fff;
+    display:grid;place-items:center;font-weight:700;font-size:15px;overflow:hidden}
+  .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .admin-chip .nm{font-weight:700;font-size:14.5px;line-height:1.2}
+  .admin-chip .rl{font-size:12.5px;color:#22c55e;display:flex;align-items:center;gap:5px}
+  .admin-chip .rl::before{content:"";width:7px;height:7px;border-radius:50%;background:#22c55e}
+  .burger{display:none}
 
-      /* ---------- App shell ---------- */
-      .app{display:flex;align-items:stretch;min-height:100vh;width:100%}
+  /* ---------- Main ---------- */
+  .main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+  .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;
+    background:var(--bg);padding:16px 26px 10px}
+  .search{flex:1;max-width:640px;display:flex;align-items:center;gap:9px;background:#fff;
+    border:1px solid var(--line);border-radius:999px;padding:9px 16px;color:var(--ink-3)}
+  .search input{flex:1;border:0;outline:none;font:inherit;font-size:15px;color:var(--ink);background:none;min-width:0}
+  .top-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .bell{position:relative;appearance:none;cursor:pointer;background:#fff;border:1px solid var(--line);
+    border-radius:50%;width:42px;height:42px;display:grid;place-items:center;color:var(--ink-2)}
+  .bell .dot{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:999px;
+    background:var(--red);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+  .top-admin{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);
+    border-radius:999px;padding:4px 12px 4px 4px;font-weight:700;font-size:14.5px}
+  .top-admin .avatar{width:34px;height:34px;flex-basis:34px;font-size:13px}
+  .content{padding:6px 26px 40px;width:100%;display:flex;flex-direction:column;gap:18px}
+  .view[hidden]{display:none}
+  .status-strip{margin-top:0;display:flex;flex-wrap:wrap;gap:8px 22px;background:var(--surface);
+    border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:14px;color:var(--ink-2)}
+  .status-strip b{color:var(--ink)}
 
-      /* ---------- Sidebar ---------- */
-      .sidebar{
-        flex:0 0 var(--sidebar-w);width:var(--sidebar-w);
-        position:sticky;top:0;height:100vh;height:100dvh;
-        display:flex;flex-direction:column;
-        background:var(--surface);border-right:1px solid var(--line);
-        z-index:30;
-      }
-      .side-top{
-        display:flex;align-items:center;gap:10px;
-        padding:18px 18px 14px;
-      }
-      .mark{
-        width:40px;height:40px;flex:0 0 40px;border-radius:9px;
-        background:var(--ink);color:#fff;display:grid;place-items:center;
-        font-family:"Noto Sans Bengali",sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.02em;
-      }
-      .side-brand{
-        font-family:"Noto Sans Bengali",sans-serif;font-weight:700;font-size:19px;
-        line-height:1.25;color:var(--ink);white-space:nowrap;
-      }
-      .burger{
-        display:none;margin-left:auto;appearance:none;cursor:pointer;
-        width:42px;height:42px;border:1px solid var(--line-strong);border-radius:8px;
-        background:var(--surface);color:var(--ink);place-items:center;padding:0;
-      }
-      .side-nav{
-        padding:6px 12px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;
-      }
-      .nav-label{
-        font-size:12px;font-weight:700;color:var(--ink-3);letter-spacing:.04em;
-        padding:12px 10px 5px;
-      }
-      .nav-item{
-        appearance:none;cursor:pointer;font:inherit;text-align:left;width:100%;
-        display:flex;align-items:center;gap:11px;
-        font-size:15.5px;font-weight:600;color:var(--ink-2);
-        background:none;border:0;border-radius:8px;
-        padding:10px 12px;min-height:44px;
-      }
-      .nav-item svg{flex:0 0 auto;color:var(--ink-3)}
-      .nav-item:hover{background:var(--hover);color:var(--ink)}
-      .nav-item:hover svg{color:var(--ink-2)}
-      .nav-item[aria-current="page"]{background:var(--hover);color:var(--ink)}
-      .nav-item[aria-current="page"] svg{color:var(--ink)}
-      .nav-item .count{
-        margin-left:auto;font-size:12px;font-weight:700;background:var(--ink);color:#fff;
-        border-radius:999px;padding:1px 8px;min-width:24px;text-align:center;
-      }
-      .nav-item .soon{
-        margin-left:auto;font-size:11px;font-weight:600;color:var(--ink-2);
-        border:1px solid var(--line-strong);border-radius:999px;padding:2px 8px;white-space:nowrap;
-      }
-      .side-foot{
-        margin-top:auto;padding:14px 18px;border-top:1px solid var(--line);
-        font-size:13px;color:var(--ink-3);
-      }
-      .side-foot .tm{
-        display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink-2);font-size:13.5px;
-      }
-      .side-foot .dot{width:9px;height:9px;border-radius:50%;background:var(--amber);flex:0 0 auto}
-      .side-foot p{margin:5px 0 0}
+  /* ---------- Test Mode banner ---------- */
+  .test-banner{display:flex;gap:11px;align-items:flex-start;background:var(--amber-bg);
+    border:1px solid #f59e0b;border-radius:12px;padding:13px 16px}
+  .test-banner svg{flex:0 0 auto;color:var(--amber);margin-top:2px}
+  .test-banner b{font-size:15.5px}
+  .test-banner p{margin:2px 0 0;color:#57534e;font-size:14px}
 
-      /* ---------- Main column ---------- */
-      .main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
-      .main-top{
-        position:sticky;top:0;z-index:20;
-        display:flex;align-items:center;gap:14px;
-        background:var(--surface);border-bottom:1px solid var(--line);
-        padding:14px 28px;
-      }
-      .main-top h1{
-        margin:0;font-family:"Noto Sans Bengali",sans-serif;
-        font-size:21px;font-weight:700;line-height:1.3;color:var(--ink);
-      }
-      .main-top .spacer{flex:1}
-      .content{padding:24px 28px 48px;width:100%}
-      .view[hidden]{display:none}
+  /* ---------- Welcome banner ---------- */
+  .welcome{border-radius:18px;padding:26px 28px;color:#fff;position:relative;overflow:hidden;
+    background:linear-gradient(100deg,#1e40af 0%,#1d4ed8 45%,#0ea5e9 100%)}
+  .welcome::after{content:"";position:absolute;right:-70px;top:-90px;width:340px;height:340px;border-radius:50%;
+    background:rgba(255,255,255,.10)}
+  .welcome::before{content:"";position:absolute;right:140px;bottom:-130px;width:280px;height:280px;border-radius:50%;
+    background:rgba(255,255,255,.08)}
+  .welcome-in{position:relative;z-index:1;display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+  .welcome .rocket{flex:0 0 auto}
+  .welcome h1{margin:0;font-size:27px;font-weight:800;line-height:1.25}
+  .welcome h1 span{display:block;font-size:21px;font-weight:700}
+  .welcome .sub{margin:6px 0 0;font-size:15px;color:#dbeafe}
+  .platforms{margin-left:auto;display:flex;gap:22px;flex-wrap:wrap}
+  .platform{text-align:center;min-width:64px}
+  .platform .ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;margin:0 auto;
+    background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.35);color:#fff}
+  .platform .n{font-weight:800;font-size:17px;margin-top:6px}
+  .platform .t{font-size:12.5px;color:#dbeafe}
+  .online-pill{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;background:#dcfce7;color:#14532d;
+    font-weight:700;font-size:14px;border-radius:999px;padding:9px 18px}
+  .online-pill .dot{width:9px;height:9px;border-radius:50%;background:#16a34a}
+  .online-pill.test{background:var(--amber-bg);color:#78350f}
+  .online-pill.test .dot{background:#d97706}
 
-      /* ---------- Header page panel ---------- */
-      .header-pages{
-        margin-bottom:20px;border:1px solid var(--line-strong);border-radius:var(--radius);
-        background:var(--surface);padding:18px 16px;
-      }
-      .header-pages[hidden]{display:none}
-      .header-pages .hp-head h2{margin:0;font-family:"Noto Sans Bengali",sans-serif;font-size:19px;font-weight:700}
-      .header-pages .hp-head p{margin:3px 0 0;color:var(--ink-2);font-size:14.5px}
-      .serial{
-        flex:0 0 auto;width:26px;height:26px;border-radius:50%;
-        background:var(--surface);border:1px solid var(--line-strong);color:var(--ink);
-        display:grid;place-items:center;font-weight:700;font-size:13px;
-        font-family:"Noto Sans Bengali",sans-serif;
-      }
+  /* ---------- Stat cards ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  @media (max-width:1100px){.stats{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:520px){.stats{grid-template-columns:1fr}}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px 12px;
+    display:flex;gap:13px}
+  .stat .ic{width:46px;height:46px;flex:0 0 46px;border-radius:12px;display:grid;place-items:center}
+  .stat .ic.blue{background:#dbeafe;color:#1d4ed8}
+  .stat .ic.purple{background:#ede9fe;color:#7c3aed}
+  .stat .ic.green{background:#dcfce7;color:#15803d}
+  .stat .ic.orange{background:#ffedd5;color:#c2410c}
+  .stat .lbl{font-size:14.5px;font-weight:600;color:var(--ink-2)}
+  .stat .num{font-size:29px;font-weight:800;line-height:1.15}
+  .stat .sub{font-size:13px;color:var(--ink-3)}
+  .stat .spark{margin-left:auto;flex:0 0 auto;align-self:flex-end}
 
-      /* ---------- Test mode banner ---------- */
-      .test-banner{
-        border:1px solid var(--line-strong);background:var(--surface);
-        border-radius:var(--radius);padding:14px 16px;
-        display:flex;gap:12px;align-items:flex-start;
-      }
-      .test-banner .ic{flex:0 0 auto;margin-top:2px;color:var(--amber)}
-      .test-banner strong{color:var(--ink);font-size:16.5px}
-      .test-banner p{margin:2px 0 0;color:var(--ink-2);font-size:14.5px}
-      .switch{
-        margin-left:auto;flex:0 0 auto;display:flex;align-items:center;gap:8px;
-        font-weight:600;font-size:13px;color:var(--ink-2);
-      }
-      .switch .track{
-        width:46px;height:26px;border-radius:999px;background:var(--ink);
-        position:relative;flex:0 0 auto;
-      }
-      .switch .track::after{
-        content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;
-      }
-      @media (max-width:560px){ .switch{display:none} }
+  /* ---------- Dashboard grid ---------- */
+  .dash-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .span7{grid-column:span 7}
+  .span5{grid-column:span 5}
+  .span4{grid-column:span 4}
+  .span12{grid-column:span 12}
+  @media (max-width:1100px){.span7,.span5,.span4{grid-column:span 12}}
+  .card-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+  .card-head h2{margin:0;font-size:19px;font-weight:700;display:flex;align-items:center;gap:9px}
+  .card-head h2 svg{color:var(--blue-dark)}
+  .card-head .sub{margin:3px 0 0;color:var(--ink-2);font-size:14px}
+  .link-btn{appearance:none;cursor:pointer;background:none;border:0;color:var(--blue-dark);font-weight:700;font-size:14.5px;padding:4px 0}
+  .empty{margin-top:14px;border:1.5px dashed var(--line-strong);border-radius:12px;padding:30px 16px;
+    text-align:center;color:var(--ink-2);font-size:15px;background:var(--panel)}
+  .empty b{color:var(--ink)}
 
-      /* ---------- Status strip ---------- */
-      .status-strip{
-        margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 22px;
-        background:var(--surface);border:1px solid var(--line);border-radius:8px;
-        padding:10px 14px;font-size:14px;color:var(--ink-2);
-      }
-      .status-strip b{color:var(--ink)}
-      .status-strip .off{color:var(--red-ink);font-weight:700}
+  /* ---------- Pages grid ---------- */
+  .pages-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+  @media (min-width:1500px){.pages-grid{grid-template-columns:repeat(4,1fr)}}
+  @media (max-width:640px){.pages-grid{grid-template-columns:1fr}}
+  .page-card{border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center;background:var(--panel)}
+  .page-card .pic{width:52px;height:52px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;
+    font-weight:800;font-size:20px;color:#fff;background:var(--fb);overflow:hidden}
+  .page-card .pic img{width:100%;height:100%;object-fit:cover;display:block}
+  .page-card .pic.ig{background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af)}
+  .page-card .pic.wa{background:var(--wa)}
+  .page-card .pic.mail{background:var(--mail)}
+  .page-card .nm{font-weight:700;font-size:15.5px}
+  .page-card .st{font-size:13.5px;color:var(--green);font-weight:600;margin-top:2px}
+  .page-card .st.off{color:var(--ink-3)}
+  .page-card .fans{font-size:13px;color:var(--ink-3);margin-top:1px}
+  .view-btn{appearance:none;cursor:pointer;margin-top:10px;border:1px solid var(--blue);color:var(--blue-dark);
+    background:#fff;border-radius:999px;padding:6px 18px;font-weight:700;font-size:13.5px}
+  .toggle{appearance:none;cursor:pointer;font:inherit;font-weight:600;font-size:13px;border-radius:999px;
+    padding:6px 14px;min-height:34px;display:inline-flex;align-items:center;gap:7px;
+    border:1px solid var(--line-strong);background:#fff;color:var(--ink-3)}
+  .toggle::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+  .toggle.on{color:var(--ink);border-color:var(--ink-3)}
+  .toggle.on::before{background:var(--green)}
+  .toggle:disabled{cursor:not-allowed;opacity:.75}
 
-      /* ---------- Stat cards ---------- */
-      .stats{
-        margin-top:18px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;
-      }
-      @media (max-width:1100px){ .stats{grid-template-columns:repeat(2,1fr)} }
-      @media (max-width:480px){ .stats{grid-template-columns:1fr} }
-      .stat{
-        background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
-        padding:18px;
-      }
-      .stat .ic{
-        width:38px;height:38px;border-radius:8px;background:var(--surface);
-        border:1px solid var(--line);
-        color:var(--ink-2);display:grid;place-items:center;margin-bottom:10px;
-      }
-      .stat.warn .ic{color:var(--amber)}
-      .stat.hold .ic{color:var(--red)}
-      .stat .num{font-family:"Noto Sans Bengali",sans-serif;font-size:36px;font-weight:700;line-height:1.05;color:var(--ink)}
-      .stat .lbl{font-size:15.5px;font-weight:600;margin-top:3px}
-      .stat .sub{font-size:13px;color:var(--ink-3);margin-top:1px}
+  /* ---------- Add page form ---------- */
+  .add-form{margin-top:16px;border:1px solid var(--line-strong);border-radius:12px;background:var(--panel);
+    padding:16px;display:grid;gap:12px}
+  @media (min-width:900px){.add-form{grid-template-columns:1fr 1fr}
+    .add-form>.full{grid-column:1/-1}}
+  .add-form[hidden]{display:none}
+  .add-form label{font-weight:600;font-size:14.5px;display:block;margin-bottom:5px}
+  .add-form input[type="text"],.add-form input[type="password"],.add-form input[type="url"]{
+    width:100%;font:inherit;font-size:15px;color:var(--ink);background:#fff;border:1px solid var(--line-strong);
+    border-radius:9px;padding:9px 12px;min-height:44px}
+  .add-form input:focus{border-color:var(--blue);outline:none}
+  .hint{font-size:13px;color:var(--ink-3);margin:4px 0 0}
+  .hint.warn{color:var(--red);font-weight:600}
+  .btn{appearance:none;cursor:pointer;font:inherit;font-weight:600;font-size:14.5px;border-radius:9px;
+    padding:9px 18px;min-height:42px;border:1px solid var(--line-strong);background:#fff;color:var(--ink)}
+  .btn:hover{border-color:var(--ink-3)}
+  .btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+  .btn.primary:hover{background:#000}
+  .form-status{font-size:14px;font-weight:600;color:var(--ink);margin:0}
+  .form-status:empty{display:none}
+  .logo-pick{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .logo-preview{width:52px;height:52px;flex:0 0 52px;border-radius:9px;overflow:hidden;background:#eef0f2;
+    color:#2b3138;display:grid;place-items:center;font-weight:700;font-size:19px;border:1px solid var(--line)}
+  .logo-preview img{width:100%;height:100%;object-fit:cover;display:block}
+  .file-btn{display:inline-flex;align-items:center;gap:7px;cursor:pointer;border:1px solid var(--line-strong);
+    background:#fff;color:var(--ink);border-radius:9px;padding:8px 15px;font-weight:600;font-size:14px;min-height:40px}
+  .file-btn input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 
-      /* ---------- Setup guide ---------- */
-      .guide{
-        margin-top:26px;border:1px solid var(--line-strong);border-radius:var(--radius);
-        background:var(--surface);padding:22px 20px;
-      }
-      .guide h2{margin:0;font-family:"Noto Sans Bengali",sans-serif;font-size:21px;font-weight:700}
-      .guide .intro{margin:4px 0 0;color:var(--ink-2);font-size:15px}
-      .req-list{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:12px}
-      @media (min-width:1280px){ .req-list{grid-template-columns:1fr 1fr} }
-      .req{
-        display:flex;gap:13px;align-items:flex-start;background:var(--panel);
-        border:1px solid var(--line);border-radius:8px;padding:14px 16px;
-      }
-      .req .no{
-        flex:0 0 auto;width:30px;height:30px;border-radius:50%;
-        background:var(--ink);color:#fff;display:grid;place-items:center;
-        font-weight:700;font-size:15px;font-family:"Noto Sans Bengali",sans-serif;margin-top:2px;
-      }
-      .req h3{margin:0;font-size:16.5px;font-weight:700;color:var(--ink)}
-      .req p{margin:3px 0 0;font-size:14.5px;color:var(--ink-2)}
-      .req p b{color:var(--ink)}
-      .req .warn{color:var(--red-ink);font-weight:600}
-      .req code{
-        font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;
-        background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:1px 6px;
-        word-break:break-all;
-      }
+  /* ---------- Live Inbox ---------- */
+  .inbox-card{padding:0;overflow:hidden;display:flex;flex-direction:column}
+  .inbox-head{background:var(--navy);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:10px}
+  .inbox-head h2{margin:0;font-size:18px;font-weight:700;color:#fff}
+  .inbox-head h2 svg{color:#fff;vertical-align:-3px;margin-right:6px}
+  .inbox-head .count-badge{background:var(--red);color:#fff;font-size:12px;font-weight:700;border-radius:999px;
+    padding:1px 9px;min-width:24px;text-align:center}
+  .inbox-head .link-btn{color:#bfdbfe;margin-left:auto}
+  .inbox-tabs{display:flex;gap:2px;padding:10px 12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .inbox-tab{appearance:none;cursor:pointer;background:none;border:0;border-bottom:2px solid transparent;
+    font:inherit;font-size:14px;font-weight:600;color:var(--ink-2);padding:8px 11px}
+  .inbox-tab[aria-selected="true"]{color:var(--blue-dark);border-bottom-color:var(--blue-dark)}
+  .inbox-list{padding:6px 8px 12px;overflow-y:auto;max-height:460px}
+  .inbox-row{display:flex;gap:11px;align-items:flex-start;padding:12px 10px;border-bottom:1px solid var(--line)}
+  .inbox-row:last-child{border-bottom:0}
+  .inbox-row .avatar{width:42px;height:42px;flex-basis:42px;font-size:15px}
+  .inbox-row .who{font-weight:700;font-size:15px}
+  .inbox-row .txt{font-size:14px;color:var(--ink-2);margin-top:1px}
+  .inbox-row .txt b{color:var(--ink)}
+  .inbox-row .time{font-size:12.5px;color:var(--ink-3);white-space:nowrap;margin-left:auto}
+  .inbox-row .chan{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:1px}
+  .chan.fb{background:#dbeafe;color:#1d4ed8}
+  .chan.ig{background:#fce7f3;color:#be185d}
+  .chan.wa{background:#dcfce7;color:#15803d}
+  .chan.mail{background:#fee2e2;color:#b91c1c}
+  .reply-pill{display:inline-flex;align-items:center;gap:5px;background:#dcfce7;color:#15803d;font-size:12.5px;
+    font-weight:700;border-radius:999px;padding:3px 10px;margin-top:6px}
+  .reply-pill.review{background:#fef3c7;color:#92400e}
+  .inbox-empty{padding:26px 18px;text-align:center;color:var(--ink-2);font-size:14.5px}
 
-      /* ---------- Backend box ---------- */
-      .backend{
-        border:1px solid var(--line);border-radius:var(--radius);
-        background:var(--surface);padding:22px 20px;max-width:860px;
-      }
-      .backend h2{margin:0;font-family:"Noto Sans Bengali",sans-serif;font-size:19px;font-weight:700}
-      .backend .intro{margin:4px 0 0;color:var(--ink-2);font-size:15px}
-      .backend .add-form{margin-top:14px}
-      .settings-note{
-        margin-top:16px;border:1px solid var(--line);border-radius:var(--radius);
-        background:var(--surface);padding:18px 20px;max-width:860px;
-      }
-      .settings-note h3{margin:0 0 6px;font-family:"Noto Sans Bengali",sans-serif;font-size:17px;font-weight:700}
-      .settings-note p{margin:0;color:var(--ink-2);font-size:15px}
-      .settings-note p + p{margin-top:6px}
-      .settings-note code{
-        font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;
-        background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 6px;
-        word-break:break-all;
-      }
+  /* ---------- Automation Control ---------- */
+  .auto-pill{margin-left:auto;display:inline-flex;align-items:center;gap:7px;background:#dcfce7;color:#14532d;
+    font-weight:700;font-size:13.5px;border-radius:999px;padding:6px 14px}
+  .auto-pill .dot{width:8px;height:8px;border-radius:50%;background:#16a34a}
+  .auto-pill.test{background:var(--amber-bg);color:#78350f}
+  .auto-pill.test .dot{background:#d97706}
+  .auto-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+  @media (max-width:640px){.auto-grid{grid-template-columns:repeat(2,1fr)}}
+  .auto-card{border:1px solid var(--line);border-radius:12px;padding:16px 14px;text-align:center;background:var(--panel)}
+  .auto-card .ic{width:44px;height:44px;border-radius:11px;margin:0 auto 8px;display:grid;place-items:center}
+  .auto-card .ic.blue{background:#dbeafe;color:#1d4ed8}
+  .auto-card .ic.purple{background:#ede9fe;color:#7c3aed}
+  .auto-card .ic.green{background:#dcfce7;color:#15803d}
+  .auto-card .ic.orange{background:#ffedd5;color:#c2410c}
+  .auto-card .ic.teal{background:#ccfbf1;color:#0f766e}
+  .auto-card .ic.pink{background:#fce7f3;color:#be185d}
+  .auto-card h3{margin:0;font-size:14.5px;font-weight:700}
+  .auto-card p{margin:3px 0 10px;font-size:13px;color:var(--ink-2)}
+  .switch{appearance:none;cursor:pointer;width:52px;height:28px;border-radius:999px;border:0;position:relative;
+    background:#22c55e;transition:background .15s}
+  .switch::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;
+    box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .switch[aria-checked="false"]{background:#cbd5e1}
+  .switch[aria-checked="false"]::after{right:27px}
+  .switch:disabled{cursor:not-allowed;opacity:.65}
+  .switch-lbl{font-size:12px;font-weight:700;color:var(--green);margin-top:5px}
+  .switch-lbl.off{color:var(--ink-3)}
+  .future-tag{display:inline-block;font-size:11.5px;font-weight:700;color:var(--ink-2);
+    border:1px solid var(--line-strong);border-radius:999px;padding:2px 9px;margin-top:5px}
 
-      /* ---------- Panels ---------- */
-      .panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-      .panel-head h2{margin:0;font-family:"Noto Sans Bengali",sans-serif;font-size:21px;font-weight:700}
-      .panel-head p{margin:3px 0 0;color:var(--ink-2);font-size:14.5px}
+  /* ---------- Activity / Overview ---------- */
+  .act-row{display:flex;gap:11px;align-items:flex-start;padding:11px 2px;border-bottom:1px solid var(--line);font-size:14.5px}
+  .act-row:last-child{border-bottom:0}
+  .act-row .ic{width:34px;height:34px;flex:0 0 34px;border-radius:9px;display:grid;place-items:center}
+  .act-row .time{margin-left:auto;font-size:12.5px;color:var(--ink-3);white-space:nowrap}
+  .ov-row{display:flex;align-items:center;gap:11px;padding:11px 2px;border-bottom:1px solid var(--line)}
+  .ov-row:last-child{border-bottom:0}
+  .ov-row .nm{font-weight:600;font-size:14.5px;min-width:0}
+  .ov-bar{flex:1;height:8px;border-radius:999px;background:#e5e7eb;overflow:hidden}
+  .ov-bar i{display:block;height:100%;background:var(--blue);border-radius:999px}
+  .ov-row .pct{font-weight:700;font-size:13.5px;width:44px;text-align:right}
+  .ov-row .val{font-size:13.5px;color:var(--ink-3);width:52px;text-align:right}
+  .ov-total{font-weight:700}
 
-      /* ---------- Filters ---------- */
-      .filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-      .chip{
-        appearance:none;cursor:pointer;font:inherit;font-size:14.5px;font-weight:600;
-        border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);
-        border-radius:999px;padding:7px 15px;min-height:38px;
-      }
-      .chip:hover{color:var(--ink);border-color:var(--ink-3)}
-      .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  /* ---------- Grow card ---------- */
+  .grow{border:0;color:#fff;position:relative;overflow:hidden;
+    background:linear-gradient(140deg,#0e7490 0%,#1d4ed8 55%,#0ea5e9 100%)}
+  .grow h2{margin:0;font-size:23px;font-weight:800;line-height:1.3}
+  .grow h2 span{display:block;font-size:17px;font-weight:600;color:#bae6fd}
+  .grow p{margin:8px 0 16px;color:#e0f2fe;font-size:14.5px}
+  .grow .btn{background:#fff;color:#0b2a6b;border-color:#fff}
+  .grow .chart{position:absolute;right:14px;bottom:12px;display:flex;align-items:flex-end;gap:7px;opacity:.85}
+  .grow .chart i{width:20px;border-radius:4px 4px 0 0;background:rgba(255,255,255,.55);display:block}
 
-      .empty{
-        margin-top:16px;
-        border:1.5px dashed var(--line-strong);border-radius:var(--radius);
-        padding:34px 16px;text-align:center;color:var(--ink-2);font-size:15px;background:var(--surface);
-      }
-      .empty b{color:var(--ink)}
+  /* ---------- Settings ---------- */
+  .req-list{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+  @media (min-width:1100px){.req-list{grid-template-columns:1fr 1fr}}
+  .req{display:flex;gap:11px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);
+    border-radius:10px;padding:13px 14px}
+  .req .no{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;
+    display:grid;place-items:center;font-weight:700;font-size:14px;margin-top:2px}
+  .req h3{margin:0;font-size:15.5px;font-weight:700}
+  .req p{margin:3px 0 0;font-size:13.5px;color:var(--ink-2)}
+  .req p b{color:var(--ink)}
+  .req .warn{color:var(--red);font-weight:600}
+  .req code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:#fff;border:1px solid var(--line);
+    border-radius:5px;padding:1px 6px;word-break:break-all}
+  .backend{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:18px;margin-top:16px}
+  .backend h3{margin:0 0 4px;font-size:17px;font-weight:700}
+  .backend p{margin:0 0 10px;color:var(--ink-2);font-size:14px}
+  .settings-note{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:16px 18px}
+  .settings-note h3{margin:0 0 6px;font-size:16px;font-weight:700}
+  .settings-note p{margin:0;color:var(--ink-2);font-size:14.5px}
+  .settings-note p+p{margin-top:6px}
+  .settings-note code{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:var(--panel);
+    border:1px solid var(--line);border-radius:5px;padding:1px 6px;word-break:break-all}
+  .rule{margin-top:16px;border:1px solid var(--line);background:var(--surface);border-radius:10px;
+    padding:13px 16px;font-size:14.5px;color:var(--ink-2)}
+  .rule strong{color:var(--ink)}
+  footer{margin-top:auto;padding:16px 26px;border-top:1px solid var(--line);color:var(--ink-3);font-size:13.5px;
+    display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;
+    border-radius:999px;padding:10px 20px;font-size:14.5px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25);
+    z-index:99;display:none}
+  @media (max-width:860px){
+    .app{flex-direction:column}
+    .sidebar{flex:none;width:100%;height:auto;position:sticky;top:0;border-bottom:1px solid var(--navy)}
+    .side-top{padding:12px 16px}
+    .burger{display:grid;margin-left:auto;appearance:none;cursor:pointer;width:42px;height:42px;
+      border:1px solid rgba(255,255,255,.3);border-radius:9px;background:none;color:#fff;place-items:center}
+    .side-nav{display:none;padding:4px 12px 12px}
+    .sidebar.open .side-nav{display:flex}
+    .side-foot{display:none}
+    .topbar{padding:12px 16px 8px}
+    .content{padding:4px 16px 32px}
+    footer{padding:14px 16px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
 
-      /* ---------- Coming soon panels ---------- */
-      .soon-box{
-        border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);
-        padding:22px 20px;
-      }
-      .soon-box h3{margin:0 0 6px;font-family:"Noto Sans Bengali",sans-serif;font-size:19px;font-weight:700}
-      .soon-box p{margin:0;color:var(--ink-2);font-size:15.5px;max-width:70ch}
-      .soon-list{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:10px}
-      @media (min-width:1100px){ .soon-list{grid-template-columns:repeat(3,1fr)} }
-      .soon-list li{
-        display:flex;gap:10px;align-items:flex-start;background:var(--panel);
-        border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:15px;
-      }
-      .soon-list .tick{color:var(--ink-2);flex:0 0 auto;margin-top:1px}
-      .page-row{
-        display:flex;align-items:center;gap:12px;border:1px solid var(--line);
-        border-radius:8px;padding:12px 14px;margin-top:12px;background:var(--surface);
-      }
-      .page-row .avatar{
-        width:42px;height:42px;flex:0 0 42px;border-radius:8px;overflow:hidden;
-        background:#eef0f2;color:#2b3138;
-        display:grid;place-items:center;font-weight:700;font-size:16px;
-        font-family:"Noto Sans Bengali",sans-serif;
-      }
-      .page-row .avatar img{width:100%;height:100%;object-fit:cover;display:block}
-      .page-row .pname{font-weight:700;font-size:15.5px;color:var(--ink)}
-      .page-row .psub{font-size:13px;color:var(--ink-3)}
-      .page-row .toggle{margin-left:auto}
-
-      /* ---------- Pages: add form + toggles ---------- */
-      .pages-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
-      .pages-top h3{margin:0 0 6px;font-family:"Noto Sans Bengali",sans-serif;font-size:19px;font-weight:700}
-      .pages-top p{margin:0;color:var(--ink-2);font-size:15px;max-width:70ch}
-      .add-form{
-        margin-top:16px;border:1px solid var(--line-strong);border-radius:8px;
-        background:var(--panel);padding:16px;display:grid;gap:12px;
-      }
-      @media (min-width:900px){
-        .add-form{grid-template-columns:1fr 1fr}
-        .add-form > .what-happens,
-        .add-form > .form-actions,
-        .add-form > .form-status{grid-column:1 / -1}
-      }
-      .add-form[hidden]{display:none}
-      .add-form label{font-weight:600;font-size:14.5px;display:block;margin-bottom:5px}
-      .add-form input[type="text"],
-      .add-form input[type="password"],
-      .add-form input[type="url"]{
-        width:100%;font:inherit;font-size:15.5px;color:var(--ink);
-        background:var(--surface);border:1px solid var(--line-strong);
-        border-radius:8px;padding:9px 12px;min-height:44px;
-      }
-      .add-form input:focus{border-color:var(--ink);outline:none}
-      .hint{font-size:13px;color:var(--ink-3);margin:4px 0 0}
-      .hint.warn{color:var(--red-ink);font-weight:600}
-      .logo-pick{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-      .logo-preview{
-        width:52px;height:52px;flex:0 0 52px;border-radius:8px;overflow:hidden;
-        background:#eef0f2;color:#2b3138;
-        display:grid;place-items:center;font-weight:700;font-size:19px;
-        font-family:"Noto Sans Bengali",sans-serif;border:1px solid var(--line);
-      }
-      .logo-preview img{width:100%;height:100%;object-fit:cover;display:block}
-      .file-btn{
-        display:inline-flex;align-items:center;gap:7px;cursor:pointer;
-        border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);
-        border-radius:8px;padding:8px 15px;font-weight:600;font-size:14px;min-height:40px;
-      }
-      .file-btn input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
-      .form-note{font-size:13.5px;color:var(--ink-3);margin:0}
-      .what-happens{
-        font-size:14px;color:var(--ink-2);background:var(--surface);
-        border:1px solid var(--line);border-radius:8px;padding:10px 13px;margin:0;
-      }
-      .what-happens b{color:var(--ink)}
-      .form-actions{display:flex;gap:8px;flex-wrap:wrap}
-      .btn{
-        appearance:none;cursor:pointer;font:inherit;font-weight:600;font-size:14.5px;
-        border-radius:8px;padding:8px 16px;min-height:40px;
-        border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);
-        white-space:nowrap;
-      }
-      .btn:hover{border-color:var(--ink-3)}
-      .btn.primary{background:var(--btn);border-color:var(--btn);color:#fff}
-      .btn.primary:hover{background:var(--btn-hover);border-color:var(--btn-hover)}
-      .toggle{
-        appearance:none;cursor:pointer;font:inherit;font-weight:600;font-size:13.5px;
-        border-radius:999px;padding:7px 16px;min-height:38px;flex:0 0 auto;
-        display:inline-flex;align-items:center;gap:7px;
-        border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-3);
-      }
-      .toggle::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
-      .toggle.on{color:var(--ink);border-color:var(--ink-3)}
-      .toggle.on::before{background:var(--green)}
-      .page-row.off .pname{color:var(--ink-3)}
-      .page-row.off .avatar{filter:grayscale(1);opacity:.55}
-      .pages-empty{
-        margin-top:12px;border:1.5px dashed var(--line-strong);border-radius:8px;
-        padding:24px 14px;text-align:center;color:var(--ink-2);font-size:15px;background:var(--surface);
-      }
-      .form-status{font-size:14px;font-weight:600;color:var(--ink);margin:0}
-      .form-status:empty{display:none}
-
-      /* ---------- Rule note / footer ---------- */
-      .rule{
-        margin-top:26px;border:1px solid var(--line);
-        background:var(--surface);border-radius:8px;padding:14px 16px;font-size:15px;color:var(--ink-2);
-      }
-      .rule strong{color:var(--ink)}
-      footer{
-        margin-top:auto;padding:16px 28px;border-top:1px solid var(--line);
-        color:var(--ink-3);font-size:13.5px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
-      }
-
-      /* ---------- Mobile: sidebar becomes top bar ---------- */
-      @media (max-width:860px){
-        .app{flex-direction:column}
-        .sidebar{
-          flex:none;width:100%;height:auto;position:sticky;top:0;
-          border-right:0;border-bottom:1px solid var(--line);
-        }
-        .side-top{padding:12px 16px}
-        .burger{display:grid}
-        .side-nav{display:none;padding:4px 12px 14px}
-        .sidebar.open .side-nav{display:flex}
-        .side-foot{display:none}
-        .main-top{padding:12px 16px}
-        .main-top h1{font-size:19px}
-        .content{padding:18px 16px 40px}
-        footer{padding:14px 16px}
-      }
-      @media (prefers-reduced-motion: reduce){
-        html{scroll-behavior:auto}
-      }
-    </style>
-  </head>
-  <body>
-    <div class="app">
-
-      <!-- Sidebar -->
-      <aside class="sidebar" id="sidebar">
-        <div class="side-top">
-          <div class="mark" aria-hidden="true">MIA</div>
-          <div class="side-brand">Mia Automation</div>
-          <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="side-nav" aria-label="মেনু খুলুন / বন্ধ করুন">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
-          </button>
-        </div>
-        <nav class="side-nav" id="side-nav" aria-label="প্রধান মেনু">
-          <div class="nav-label">মেনু</div>
-          <button class="nav-item" type="button" data-view="overview" aria-current="page">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-            Mia Automation
-          </button>
-          <button class="nav-item" type="button" data-view="comments">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>
-            কমেন্ট
-            <span class="count" id="tab-count">০</span>
-          </button>
-          <button class="nav-item" type="button" data-view="messages">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
-            মেসেজ
-            <span class="soon">শীঘ্রই আসছে</span>
-          </button>
-          <button class="nav-item" type="button" data-view="pages">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg>
-            পেজসমূহ
-            <span class="count" id="page-count">০</span>
-          </button>
-          <div class="nav-label">সেটআপ</div>
-          <button class="nav-item" type="button" data-view="settings">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-            সেটিংস / Backend
-          </button>
-        </nav>
-        <div class="side-foot">
-          <div class="tm"><span class="dot" aria-hidden="true"></span>Test Mode চালু আছে</div>
-          <p>Facebook-এ কিছুই সরাসরি প্রকাশ হচ্ছে না — সব উত্তর আগে রিভিউতে যাচ্ছে।</p>
-        </div>
-      </aside>
-
-      <!-- Main -->
-      <div class="main">
-        <header class="main-top">
-          <h1 id="view-title">ওভারভিউ</h1>
-          <div class="spacer"></div>
-          <button class="btn primary" id="header-add-btn" type="button" aria-expanded="false" aria-controls="header-pages">+ পেজ অ্যাড করুন</button>
-        </header>
-
-        <main class="content">
-
-          <!-- Header page panel: পেজ অ্যাড ফর্ম + যোগ করা Pageসমূহ -->
-          <section class="header-pages" id="header-pages" hidden aria-label="পেজ অ্যাড করুন">
-            <div class="hp-head">
-              <h2>পেজ অ্যাড করুন</h2>
-              <p>নিচের ঘরগুলো পূরণ করে “পেজ যোগ করুন” চাপুন। প্রতিটি ঘরের নিচে বাংলায় লেখা আছে তথ্যটা কোথা থেকে নেবেন। যোগ করা Page নিচে সিরিয়াল অনুযায়ী সাজানো থাকবে — পাশের বাটনে চাপ দিলেই অ্যাক্টিভ / ডিঅ্যাক্টিভ হবে।</p>
-            </div>
-
-            <form class="add-form" id="h-add-page-form">
-              <div>
-                <label for="h-page-name-input">পেজের নাম</label>
-                <input type="text" id="h-page-name-input" placeholder="যেমন: MIA Digital Shop" autocomplete="off" />
-                <p class="hint">আপনার Facebook Page-এ যে নামটা আছে, হুবহু সেই নাম লিখুন।</p>
-              </div>
-              <div>
-                <label for="h-page-id-input">Page ID</label>
-                <input type="text" id="h-page-id-input" inputmode="numeric" placeholder="যেমন: 109283746556677" autocomplete="off" />
-                <p class="hint">কোথা থেকে নেবেন: Facebook Page খুলুন → About (পেজের তথ্য) অংশে Page ID পাবেন। অথবা Meta Business Suite → Settings → Page Info-তেও এই সংখ্যার ID-টা দেখা যায়।</p>
-              </div>
-              <div>
-                <label for="h-page-token-input">Page Access Token</label>
-                <input type="password" id="h-page-token-input" placeholder="Token এখানে বসান" autocomplete="off" />
-                <p class="hint">কোথা থেকে নেবেন: Meta for Developers (developers.facebook.com) → আপনার App → Graph API Explorer → আপনার Page বেছে নিয়ে Token তৈরি করুন।</p>
-                <p class="hint warn">সতর্কতা: Token কখনো চ্যাটে, মেসেজে বা GitHub-এ দেবেন না — শুধু এই ঘরে বসাবেন।</p>
-              </div>
-              <div>
-                <label>পেজের ছবি / লোগো <span style="font-weight:400;color:var(--ink-3)">(ঐচ্ছিক)</span></label>
-                <div class="logo-pick">
-                  <div class="logo-preview" id="h-logo-preview" aria-hidden="true">?</div>
-                  <label class="file-btn">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
-                    ছবি বেছে নিন
-                    <input type="file" id="h-page-logo-input" accept="image/*" />
-                  </label>
-                  <span class="form-note" id="h-logo-file-name">Page-এর প্রোফাইল ছবিটা আপলোড করুন। ছবি না দিলে নামের প্রথম অক্ষর দেখাবে।</span>
-                </div>
-              </div>
-              <p class="what-happens"><b>“পেজ যোগ করুন” চাপলে কী হবে:</b> নাম, Page ID আর Token প্রথমে “সেটিংস / Backend” অংশে দেওয়া Worker-এর কাছে যাবে → Worker Page ID ও Token দিয়ে Meta-তে যাচাই করবে → সব ঠিক থাকলে Page-টি নিচের তালিকায় যোগ হবে এবং অ্যাক্টিভ থাকবে। Backend এখনো যুক্ত না থাকলে Page-টি তালিকায় “যাচাইয়ের অপেক্ষায়” লেখা নিয়ে থাকবে — Token কোথাও দেখানো বা জমা রাখা হবে না।</p>
-              <div class="form-actions">
-                <button class="btn primary" type="submit">পেজ যোগ করুন</button>
-                <button class="btn" type="button" id="h-cancel-add-btn">পরিষ্কার করুন</button>
-              </div>
-              <p class="form-status" id="h-form-status" role="status"></p>
-            </form>
-
-            <div id="header-page-list"><!-- JS দিয়ে তৈরি হয় --></div>
-            <div class="pages-empty" id="header-pages-empty">এখনো কোনো Page যোগ করা হয়নি। উপরের ফর্মে পেজের নাম, Page ID আর Page Access Token বসিয়ে “পেজ যোগ করুন” চাপুন।</div>
-          </section>
-
-          <!-- View: Overview -->
-          <section class="view" id="view-overview" aria-label="ওভারভিউ">
-            <!-- Test Mode banner -->
-            <section class="test-banner" role="status" aria-label="Test Mode চালু আছে">
-              <svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-              <div>
-                <strong>Test Mode চালু আছে (ON)</strong>
-                <p>AI উত্তর তৈরি করবে, কিন্তু Facebook-এ কিছুই সরাসরি প্রকাশ হবে না। প্রতিটি উত্তর আগে এখানে রিভিউতে জমা হবে — আপনি অনুমোদন দিলেই কেবল যাবে।</p>
-              </div>
-              <div class="switch" aria-hidden="true">Test Mode<span class="track"></span></div>
-            </section>
-
-            <!-- System status -->
-            <div class="status-strip" aria-label="সিস্টেমের অবস্থা">
-              <span>সিস্টেম: <b>Mia Automation</b></span>
-              <span>Worker: <span class="off" id="worker-status">এখনো যুক্ত হয়নি</span></span>
-              <span>সংযুক্ত Page: <b id="connected-page-status">এখনো কোনো Page যোগ করা হয়নি</b></span>
-              <span>AI মডেল: <b>Google Gemini</b></span>
-            </div>
-
-            <!-- Stat cards -->
-            <section class="stats" aria-label="সারসংক্ষেপ">
-              <div class="stat">
-                <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg></div>
-                <div class="num" id="num-total">০</div>
-                <div class="lbl">মোট কমেন্ট</div>
-                <div class="sub">সব পোস্ট মিলিয়ে</div>
-              </div>
-              <div class="stat">
-                <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></div>
-                <div class="num" id="num-sent">০</div>
-                <div class="lbl">উত্তর দেওয়া হয়েছে</div>
-                <div class="sub">অনুমোদনের পর প্রকাশিত</div>
-              </div>
-              <div class="stat warn">
-                <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
-                <div class="num" id="num-pending">০</div>
-                <div class="lbl">রিভিউতে আছে</div>
-                <div class="sub">আপনার অনুমোদনের অপেক্ষায়</div>
-              </div>
-              <div class="stat hold">
-                <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></div>
-                <div class="num" id="num-held">০</div>
-                <div class="lbl">আটকে আছে</div>
-                <div class="sub">অ্যাডমিন নিজে দেখবেন</div>
-              </div>
-            </section>
-
-            <!-- Setup guide: কী কী লাগবে, কোথায় কী বসাবেন -->
-            <section class="guide" aria-label="কী কী লাগবে">
-              <h2>আসলভাবে চালু করতে কী কী লাগবে</h2>
-              <p class="intro">নিচের ৫টি জিনিস একে একে জোগাড় করে ঠিক জায়গায় বসালেই আপনার আসল Facebook Page এই ড্যাশবোর্ডের সাথে যুক্ত হবে। প্রতিটির নিচে লেখা আছে — কোথা থেকে নেবেন, আর কোথায় বসাবেন।</p>
-              <ol class="req-list">
-                <li class="req">
-                  <span class="no" aria-hidden="true">১</span>
-                  <div>
-                    <h3>Facebook Page-এর Page ID</h3>
-                    <p><b>কোথা থেকে নেবেন:</b> আপনার Facebook Page খুলুন → About (পেজের তথ্য) অংশে সংখ্যার Page ID-টা পাবেন। অথবা Meta Business Suite → Settings → Page Info-তেও ID দেখা যায়।</p>
-                    <p><b>কোথায় বসাবেন:</b> এই ড্যাশবোর্ডের “পেজ অ্যাড করুন” ফর্মের <b>Page ID</b> ঘরে।</p>
-                  </div>
-                </li>
-                <li class="req">
-                  <span class="no" aria-hidden="true">২</span>
-                  <div>
-                    <h3>Page Access Token</h3>
-                    <p><b>কোথা থেকে নেবেন:</b> Meta for Developers (developers.facebook.com) → আপনার App → Graph API Explorer → আপনার Page বেছে নিয়ে Token তৈরি করুন।</p>
-                    <p><b>কোথায় বসাবেন:</b> “পেজ অ্যাড করুন” ফর্মের <b>Page Access Token</b> ঘরে।</p>
-                    <p class="warn">সতর্কতা: Token কখনো চ্যাটে, মেসেজে বা GitHub-এ দেবেন না। শুধু ফর্মের ঘরে বসাবেন।</p>
-                  </div>
-                </li>
-                <li class="req">
-                  <span class="no" aria-hidden="true">৩</span>
-                  <div>
-                    <h3>Gemini API Key</h3>
-                    <p><b>কোথা থেকে নেবেন:</b> Google AI Studio (aistudio.google.com) → “Get API Key” → “Create API Key” চাপলেই Key পাবেন। এটি সম্পূর্ণ ফ্রি।</p>
-                    <p><b>কোথায় বসাবেন:</b> ড্যাশবোর্ডে নয় — Cloudflare Worker-এর Settings → Variables and Secrets অংশে <b>Secret</b> হিসেবে <code>GEMINI_API_KEY</code> নামে বসাবেন।</p>
-                    <p class="warn">সতর্কতা: এই Key-ও কখনো চ্যাটে বা GitHub-এ দেবেন না।</p>
-                  </div>
-                </li>
-                <li class="req">
-                  <span class="no" aria-hidden="true">৪</span>
-                  <div>
-                    <h3>Cloudflare Worker ঠিকানা ও Admin Token</h3>
-                    <p><b>কোথা থেকে নেবেন:</b> Cloudflare-এ Worker তৈরি হলে একটা ঠিকানা পাবেন, যেমন <code>https://mia-automation.workers.dev</code>। Admin Token হলো আপনার নিজের ঠিক করা একটি গোপন পাসওয়ার্ডের মতো শব্দ, যা Worker-এর Secret-এ <code>ADMIN_TOKEN</code> নামে থাকবে।</p>
-                    <p><b>কোথায় বসাবেন:</b> এই ড্যাশবোর্ডের <b>সেটিংস / Backend</b> অংশে — Worker ঠিকানা “Worker-এর ঠিকানা” ঘরে, Admin Token “Admin Token” ঘরে। দুই জায়গার (Worker Secret ও এখানে) Admin Token একই হতে হবে।</p>
-                  </div>
-                </li>
-                <li class="req">
-                  <span class="no" aria-hidden="true">৫</span>
-                  <div>
-                    <h3>Meta Developer App ও Page-এর অনুমতি (Permission)</h3>
-                    <p><b>কী করতে হবে:</b> developers.facebook.com-এ একটি App তৈরি করে App-টির সাথে আপনার Page যুক্ত করতে হবে।</p>
-                    <p><b>যে অনুমতিগুলো লাগবে:</b> <code>pages_show_list</code> (আপনার Page-এর তালিকা দেখতে), <code>pages_read_engagement</code> (Page-এর কমেন্ট পড়তে), <code>pages_manage_engagement</code> (কমেন্টের উত্তর প্রকাশ করতে), আর পরে মেসেজের জন্য <code>pages_messaging</code>।</p>
-                    <p><b>সহজ কথায়:</b> App-কে আপনার Page-এর কমেন্ট পড়া আর উত্তর দেওয়ার অনুমতি দিতে হবে — এই অনুমতি না থাকলে Token থাকলেও কোনো কাজ হবে না।</p>
-                  </div>
-                </li>
-              </ol>
-            </section>
-
-            <!-- Safety rule -->
-            <div class="rule">
-              <strong>নিরাপত্তা নিয়ম:</strong> আর্থিক সাহায্য, দান/পেমেন্ট, অভিযোগ ও গুরুত্বপূর্ণ সাংগঠনিক প্রশ্নের কমেন্টে AI কখনো নিজে থেকে উত্তর প্রকাশ করবে না — সেগুলো সবসময় অ্যাডমিন রিভিউতে আটকে থাকবে। AI কারো পক্ষ থেকে কোনো মিথ্যা প্রতিশ্রুতি বা সাহায্য পাওয়ার নিশ্চয়তা দেবে না।
-            </div>
-          </section>
-
-          <!-- View: Comments -->
-          <section class="view" id="view-comments" aria-label="কমেন্ট" hidden>
-            <div class="panel-head">
-              <div>
-                <h2>সাম্প্রতিক কমেন্ট</h2>
-                <p>প্রতিটি কমেন্টের পাশে AI-এর তৈরি খসড়া উত্তর ও বর্তমান অবস্থা দেখা যাবে।</p>
-              </div>
-            </div>
-
-            <div class="filters" role="group" aria-label="কমেন্ট ছাঁকুন">
-              <button class="chip" data-filter="all" aria-pressed="true">সব</button>
-              <button class="chip" data-filter="pending" aria-pressed="false">রিভিউতে আছে</button>
-              <button class="chip" data-filter="sent" aria-pressed="false">উত্তর গেছে</button>
-              <button class="chip" data-filter="held" aria-pressed="false">আটকে রাখা</button>
-            </div>
-
-            <div class="empty" id="empty-state"><b>এখনো কোনো কমেন্ট আসেনি।</b><br />আসল Page যুক্ত হয়ে কমেন্ট আসা শুরু হলেই সেগুলো এখানে একে একে দেখা যাবে।</div>
-          </section>
-
-          <!-- View: Messages -->
-          <section class="view" id="view-messages" aria-label="মেসেজ" hidden>
-            <div class="soon-box">
-              <h3>Messenger মেসেজ অটোমেশন — শীঘ্রই আসছে</h3>
-              <p>এখন সিস্টেমটি শুধু Page-এর কমেন্ট নিয়ে কাজ করার জন্য সাজানো। পরের ধাপে একই ড্যাশবোর্ড থেকেই Messenger ইনবক্সের মেসেজের AI উত্তরও দেখা ও রিভিউ করা যাবে।</p>
-              <ul class="soon-list">
-                <li><svg class="tick" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>ইনবক্সের মেসেজের খসড়া উত্তর</b> — কমেন্টের মতোই আগে রিভিউ, তারপর পাঠানো।</span></li>
-                <li><svg class="tick" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>সাহায্যের আবেদন আলাদা তালিকায়</b> — ব্যক্তিগত তথ্য থাকা মেসেজ কখনো অটো উত্তর পাবে না।</span></li>
-                <li><svg class="tick" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span><b>একই Test Mode সুরক্ষা</b> — Live করার আগে প্রতিটি ধাপে আপনার অনুমোদন।</span></li>
-              </ul>
-            </div>
-          </section>
-
-          <!-- View: Pages -->
-          <section class="view" id="view-pages" aria-label="পেজসমূহ" hidden>
-            <div class="soon-box">
-              <div class="pages-top">
-                <div>
-                  <h3>আমার Pageসমূহ</h3>
-                  <p>আপনার যতগুলো Facebook Page আছে, এখানে যোগ করে রাখতে পারবেন। প্রতিটি Page-এর পাশের বাটনে চাপ দিলেই অ্যাক্টিভ / ডিঅ্যাক্টিভ হবে।</p>
-                </div>
-                <button class="btn primary" id="add-page-btn" type="button">+ পেজ অ্যাড করুন</button>
-              </div>
-
-              <form class="add-form" id="add-page-form" hidden>
-                <div>
-                  <label for="page-name-input">পেজের নাম</label>
-                  <input type="text" id="page-name-input" placeholder="যেমন: MIA Digital Shop" autocomplete="off" />
-                  <p class="hint">আপনার Facebook Page-এ যে নামটা আছে, হুবহু সেই নাম লিখুন।</p>
-                </div>
-                <div>
-                  <label for="page-id-input">Page ID</label>
-                  <input type="text" id="page-id-input" inputmode="numeric" placeholder="যেমন: 109283746556677" autocomplete="off" />
-                  <p class="hint">কোথা থেকে নেবেন: Facebook Page-এর About অংশে, অথবা Meta Business Suite → Settings → Page Info-তে।</p>
-                </div>
-                <div>
-                  <label for="page-token-input">Page Access Token</label>
-                  <input type="password" id="page-token-input" placeholder="Token এখানে বসান" autocomplete="off" />
-                  <p class="hint">কোথা থেকে নেবেন: Meta for Developers → Graph API Explorer থেকে আপনার Page-এর Token তৈরি করুন।</p>
-                  <p class="hint warn">সতর্কতা: Token কখনো চ্যাটে, মেসেজে বা GitHub-এ দেবেন না — শুধু এই ঘরে বসাবেন।</p>
-                </div>
-                <div>
-                  <label>পেজের ছবি / লোগো <span style="font-weight:400;color:var(--ink-3)">(ঐচ্ছিক)</span></label>
-                  <div class="logo-pick">
-                    <div class="logo-preview" id="logo-preview" aria-hidden="true">?</div>
-                    <label class="file-btn">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
-                      ছবি বেছে নিন
-                      <input type="file" id="page-logo-input" accept="image/*" />
-                    </label>
-                    <span class="form-note" id="logo-file-name">Page-এর প্রোফাইল ছবিটা আপলোড করুন। ছবি না দিলে নামের প্রথম অক্ষর দেখাবে।</span>
-                  </div>
-                </div>
-                <p class="what-happens"><b>“পেজ যোগ করুন” চাপলে কী হবে:</b> তথ্য Worker-এর কাছে যাবে → Worker Page ID ও Token দিয়ে Meta-তে যাচাই করবে → ঠিক থাকলে Page-টি তালিকায় যোগ হবে। Backend এখনো যুক্ত না থাকলে Page-টি “যাচাইয়ের অপেক্ষায়” হিসেবে তালিকায় থাকবে — Token কোথাও দেখানো বা জমা রাখা হবে না।</p>
-                <div class="form-actions">
-                  <button class="btn primary" type="submit">পেজ যোগ করুন</button>
-                  <button class="btn" type="button" id="cancel-add-btn">বাতিল</button>
-                </div>
-                <p class="form-status" id="tab-form-status" role="status"></p>
-              </form>
-
-              <div id="page-list"><!-- JS দিয়ে তৈরি হয় --></div>
-              <div class="pages-empty" id="pages-empty">এখনো কোনো Page যোগ করা হয়নি। উপরের “+ পেজ অ্যাড করুন” বাটনে ক্লিক করে প্রথম Page-টি যোগ করুন।</div>
-            </div>
-          </section>
-
-          <!-- View: Settings / Backend -->
-          <section class="view" id="view-settings" aria-label="সেটিংস ও Backend" hidden>
-            <section class="backend" aria-label="Backend যুক্ত করুন">
-              <h2>Backend যুক্ত করুন</h2>
-              <p class="intro">Cloudflare Worker তৈরি হলে তার ঠিকানা আর Admin Token এখানে বসান। এরপর থেকেই ড্যাশবোর্ড Worker-এর মাধ্যমে Meta-তে Page যাচাই ও কমেন্ট আনা-নেওয়া করবে।</p>
-              <form class="add-form" id="backend-form">
-                <div>
-                  <label for="worker-url-input">Worker-এর ঠিকানা (URL)</label>
-                  <input type="url" id="worker-url-input" placeholder="যেমন: https://mia-automation.workers.dev" autocomplete="off" />
-                  <p class="hint">কোথা থেকে নেবেন: Cloudflare Dashboard → Workers &amp; Pages → আপনার Worker — ওখানেই ঠিকানাটা দেখা যায়।</p>
-                </div>
-                <div>
-                  <label for="admin-token-input">Admin Token</label>
-                  <input type="password" id="admin-token-input" placeholder="Admin Token এখানে বসান" autocomplete="off" />
-                  <p class="hint">Worker-এর Secret-এ <b>ADMIN_TOKEN</b> নামে যে মানটা বসিয়েছেন, হুবহু সেটাই এখানে বসান।</p>
-                  <p class="hint warn">সতর্কতা: Admin Token কখনো চ্যাটে বা GitHub-এ দেবেন না।</p>
-                </div>
-                <div class="form-actions">
-                  <button class="btn primary" type="submit">Backend যুক্ত করুন</button>
-                </div>
-                <p class="form-status" id="backend-status" role="status"></p>
-              </form>
-            </section>
-
-            <div class="settings-note">
-              <h3>Worker-এ যা যা বসাতে হবে</h3>
-              <p>Cloudflare Worker-এর Settings → Variables and Secrets অংশে দুটি Secret লাগবে: <code>GEMINI_API_KEY</code> (Google AI Studio থেকে নেওয়া Gemini Key) আর <code>ADMIN_TOKEN</code> (আপনার নিজের ঠিক করা গোপন শব্দ — উপরের ঘরে হুবহু একই মান বসাবেন)।</p>
-              <p>বিস্তারিত ধাপগুলো ওভারভিউ পেজের “আসলভাবে চালু করতে কী কী লাগবে” অংশে একে একে লেখা আছে।</p>
-            </div>
-          </section>
-
-        </main>
-
-        <footer>
-          <span>Mia Automation</span>
-          <span>Page যুক্ত হলে এখানে আসল হিসাব ও কমেন্ট দেখা যাবে।</span>
-        </footer>
+  <!-- ============ Sidebar ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="side-top">
+      <div class="brand">
+        <span class="logo"><span class="g">MIA</span> <span class="w">Automation</span></span>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20c4-1 5-4 6-7l-3-3c-3 1-6 2-7 6l4 4Z" fill="#22c55e"/><path d="M14 4c3 1 5 3 6 6l-3 3c-1-3-3-5-6-6l3-3Z" fill="#38bdf8"/><path d="M13 13l7 7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+        <button class="burger" id="burger" type="button" aria-expanded="false" aria-label="মেনু খুলুন / বন্ধ করুন">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
+        </button>
+      </div>
+      <p class="brand-sub">Social Media Automation</p>
+      <p class="brand-sub-bn">এক অ্যাপ, সব সমাধান</p>
+    </div>
+    <nav class="side-nav" id="side-nav" aria-label="প্রধান মেনু">
+      <button class="nav-item active" type="button" data-view="dashboard">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg>
+        Dashboard</button>
+      <button class="nav-item" type="button" data-view="pages">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        All Pages</button>
+      <button class="nav-item" type="button" data-view="comments">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>
+        Auto Comment</button>
+      <button class="nav-item" type="button" data-view="messages">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+        Auto Message</button>
+      <button class="nav-item" type="button" data-view="rules">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Auto Reply Rules</button>
+      <button class="nav-item" type="button" data-view="knowledge">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 1 7 7c0 2.4-1.2 4.2-2.6 5.6-.9.9-1.4 1.9-1.4 3.4h-6c0-1.5-.5-2.5-1.4-3.4C6.2 13.2 5 11.4 5 9a7 7 0 0 1 7-7Z"/><path d="M9 21h6"/></svg>
+        AI Knowledge Base</button>
+      <button class="nav-item" type="button" data-view="inbox">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>
+        Inbox
+        <span class="badge" id="inbox-nav-badge">০</span></button>
+      <button class="nav-item" type="button" data-view="analytics">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15v3"/><path d="M12 10v8"/><path d="M17 6v12"/></svg>
+        Analytics</button>
+      <button class="nav-item" type="button" data-view="logs">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>
+        Logs &amp; History</button>
+      <button class="nav-item" type="button" data-view="settings">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        Settings</button>
+    </nav>
+    <div class="side-foot">
+      <div class="robot-card">
+        <svg width="86" height="76" viewBox="0 0 86 76" fill="none" aria-hidden="true">
+          <rect x="18" y="14" width="50" height="44" rx="12" fill="#fff"/>
+          <circle cx="35" cy="34" r="6" fill="#0ea5e9"/><circle cx="51" cy="34" r="6" fill="#0ea5e9"/>
+          <circle cx="37" cy="32" r="2" fill="#fff"/><circle cx="53" cy="32" r="2" fill="#fff"/>
+          <path d="M35 47h16" stroke="#0ea5e9" stroke-width="3" stroke-linecap="round"/>
+          <path d="M43 14V6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="43" cy="5" r="3" fill="#facc15"/>
+          <rect x="10" y="30" width="8" height="18" rx="4" fill="#bae6fd"/>
+          <rect x="68" y="30" width="8" height="18" rx="4" fill="#bae6fd"/>
+          <path d="M30 58h26l-3 10H33l-3-10Z" fill="#fff"/>
+        </svg>
+        <b>Automate. Engage. Grow.</b>
+        <p>আপনার ব্যবসার<br />সেরা সহকারী</p>
+        <span class="robot-pill">Mia Automation</span>
+      </div>
+      <div class="admin-chip">
+        <div class="avatar">A</div>
+        <div><div class="nm">Admin</div><div class="rl">Super Admin</div></div>
       </div>
     </div>
+  </aside>
 
-    <script>
-      var BN_DIGITS = ["০","১","২","৩","৪","৫","৬","৭","৮","৯"];
-      function bn(n){ return String(n).replace(/[0-9]/g, function(d){ return BN_DIGITS[+d]; }); }
+  <!-- ============ Main ============ -->
+  <div class="main">
+    <header class="topbar">
+      <label class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="global-search" type="search" placeholder="Search anything... (Page, user, message, keyword)" autocomplete="off" />
+      </label>
+      <div class="top-right">
+        <button class="bell" id="bell-btn" type="button" aria-label="নোটিফিকেশন">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span class="dot" id="bell-badge" hidden>০</span>
+        </button>
+        <div class="top-admin"><div class="avatar">A</div><span>Admin</span></div>
+      </div>
+    </header>
 
-      function esc(s){
-        return String(s).replace(/[&<>"']/g, function(c){
-          return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
-        });
-      }
+    <main class="content" id="top">
 
-      // ---------- Sidebar navigation ----------
-      var VIEW_TITLES = {
-        overview: "ওভারভিউ",
-        comments: "কমেন্ট",
-        messages: "মেসেজ",
-        pages: "পেজসমূহ",
-        settings: "সেটিংস / Backend"
+    <section class="view" id="view-dashboard">
+      <!-- Test Mode banner -->
+      <div class="test-banner" role="status">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        <div>
+          <b>Test Mode চালু আছে (ON)</b>
+          <p>AI উত্তর তৈরি করবে, কিন্তু Facebook, Messenger, WhatsApp বা ইমেইলে কিছুই সরাসরি প্রকাশ বা পাঠানো হবে না। প্রতিটি উত্তর আগে এখানে রিভিউতে জমা হবে — আপনি অনুমোদন দিলেই কেবল যাবে।</p>
+        </div>
+      </div>
+
+      <!-- Welcome banner -->
+      <section class="welcome" aria-label="স্বাগতম">
+        <div class="welcome-in">
+          <svg class="rocket" width="72" height="72" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2c3 2 4.5 5.5 4.5 9l-2.5 2.5L12 15l-2-1.5L7.5 11C7.5 7.5 9 4 12 2Z" fill="#fff"/><circle cx="12" cy="8" r="2" fill="#1d4ed8"/><path d="M7.5 11 5 15l3.5-1M16.5 11 19 15l-3.5-1" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M10 16c.5 2 1 3.5 2 5 .8-1.5 1.5-3 2-5" fill="#fbbf24"/></svg>
+          <div>
+            <h1>Welcome to Mia Automation<span>Social Media Automation Dashboard</span></h1>
+            <p class="sub">Your Pages, Messages &amp; Comments — Fully Automated!</p>
+          </div>
+          <div class="platforms">
+            <div class="platform"><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-7h2.4l.4-3h-2.8V9.1c0-.9.3-1.5 1.6-1.5h1.3V4.9c-.6-.1-1.4-.2-2.2-.2-2.2 0-3.7 1.3-3.7 3.8V11H8v3h2.5v7h3Z"/></svg></div><div class="n" id="bn-fb-pages">০</div><div class="t">Pages</div></div>
+            <div class="platform"><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.2" fill="currentColor" stroke="none"/></svg></div><div class="n" id="bn-ig-accounts">০</div><div class="t">Accounts</div></div>
+            <div class="platform"><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg></div><div class="n" id="bn-wa-accounts">০</div><div class="t">Account</div></div>
+            <div class="platform"><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></div><div class="n" id="bn-email-count">০</div><div class="t">Emails</div></div>
+          </div>
+          <span class="online-pill test"><span class="dot"></span>Test Mode ON</span>
+        </div>
+      </section>
+
+      <!-- Stat cards -->
+      <section class="stats" aria-label="সারসংক্ষেপ">
+        <div class="stat">
+          <div class="ic blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg></div>
+          <div><div class="lbl">Total Comments</div><div class="num" id="num-total">০</div><div class="sub">এখনো কোনো কমেন্ট আসেনি</div></div>
+          <svg class="spark" width="72" height="30" viewBox="0 0 72 30" aria-hidden="true"><path d="M2 26 H70" stroke="#93c5fd" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+        </div>
+        <div class="stat">
+          <div class="ic purple"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></div>
+          <div><div class="lbl">Total Messages</div><div class="num" id="num-messages">০</div><div class="sub">এখনো কোনো মেসেজ আসেনি</div></div>
+          <svg class="spark" width="72" height="30" viewBox="0 0 72 30" aria-hidden="true"><path d="M2 26 H70" stroke="#c4b5fd" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+        </div>
+        <div class="stat">
+          <div class="ic green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <div><div class="lbl">Auto Replies Sent</div><div class="num" id="num-sent">০</div><div class="sub">Test Mode-এ কিছু পাঠানো হয় না</div></div>
+          <svg class="spark" width="72" height="30" viewBox="0 0 72 30" aria-hidden="true"><path d="M2 26 H70" stroke="#86efac" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+        </div>
+        <div class="stat">
+          <div class="ic orange"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <div><div class="lbl">Active Pages</div><div class="num" id="num-pages">০</div><div class="sub" id="pages-sub">এখনো কোনো Page যোগ করা হয়নি</div></div>
+          <svg class="spark" width="72" height="30" viewBox="0 0 72 30" aria-hidden="true"><path d="M2 26 H70" stroke="#fdba74" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+        </div>
+      </section>
+
+      <!-- ============ Dashboard grid ============ -->
+      <div class="dash-grid">
+
+        <!-- Connected Pages & Accounts -->
+        <section class="card span7" id="pages" aria-label="Connected Pages and Accounts">
+          <div class="card-head">
+            <div>
+              <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+              Connected Pages &amp; Accounts</h2>
+              <p class="sub">আপনার Facebook Page এখানে যোগ করুন — Worker Meta দিয়ে যাচাই করে তবেই যুক্ত করবে।</p>
+            </div>
+            <button class="link-btn" type="button" id="manage-all-btn">Manage All →</button>
+          </div>
+          <div id="page-list" class="pages-grid"></div>
+          <div class="empty" id="pages-empty"><b>এখনো কোনো Page যোগ করা হয়নি।</b><br />নিচের “+ পেজ অ্যাড করুন” বাটনে চাপ দিয়ে প্রথম Page-টি যোগ করুন।</div>
+          <div style="margin-top:14px"><button class="btn primary" type="button" id="add-page-btn">+ পেজ অ্যাড করুন</button></div>
+
+          <form class="add-form" id="add-page-form" hidden>
+            <div>
+              <label for="page-name-input">পেজের নাম</label>
+              <input type="text" id="page-name-input" placeholder="যেমন: MIA Digital Shop" autocomplete="off" />
+              <p class="hint">আপনার Facebook Page-এ যে নামটা আছে, হুবহু সেই নাম লিখুন।</p>
+            </div>
+            <div>
+              <label for="page-id-input">Page ID</label>
+              <input type="text" id="page-id-input" inputmode="numeric" placeholder="যেমন: 109283746556677" autocomplete="off" />
+              <p class="hint">কোথা থেকে নেবেন: Facebook Page-এর About অংশে, অথবা Meta Business Suite → Settings → Page Info-তে।</p>
+            </div>
+            <div>
+              <label for="page-token-input">Page Access Token</label>
+              <input type="password" id="page-token-input" placeholder="Token এখানে বসান" autocomplete="off" />
+              <p class="hint">কোথা থেকে নেবেন: Meta for Developers → Graph API Explorer থেকে আপনার Page-এর Token তৈরি করুন।</p>
+              <p class="hint warn">সতর্কতা: Token কখনো চ্যাটে, মেসেজে বা GitHub-এ দেবেন না — শুধু এই ঘরে বসাবেন।</p>
+            </div>
+            <div>
+              <label>পেজের ছবি / লোগো <span style="font-weight:400;color:var(--ink-3)">(ঐচ্ছিক)</span></label>
+              <div class="logo-pick">
+                <div class="logo-preview" id="logo-preview" aria-hidden="true">?</div>
+                <label class="file-btn">ছবি বেছে নিন<input type="file" id="page-logo-input" accept="image/*" /></label>
+                <span class="hint" id="logo-file-name">Page-এর প্রোফাইল ছবিটা আপলোড করুন। ছবি না দিলে নামের প্রথম অক্ষর দেখাবে।</span>
+              </div>
+            </div>
+            <p class="full" style="margin:0;font-size:14px;color:var(--ink-2)"><b>“পেজ যোগ করুন” চাপলে কী হবে:</b> Backend যুক্ত থাকলে তথ্য Worker-এর কাছে যাবে → Worker Page ID ও Token দিয়ে Meta-তে যাচাই করবে → ঠিক থাকলে Page-টি তালিকায় যোগ হবে। Backend যুক্ত না থাকলে Page-টি “যাচাইয়ের অপেক্ষায়” হিসেবে থাকবে — Token কোথাও দেখানো বা জমা রাখা হবে না।</p>
+            <div class="full" style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn primary" type="submit">পেজ যোগ করুন</button>
+              <button class="btn" type="button" id="cancel-add-btn">বাতিল</button>
+            </div>
+            <p class="form-status full" id="tab-form-status" role="status"></p>
+          </form>
+        </section>
+
+        <!-- Live Inbox -->
+        <section class="card span5 inbox-card" id="inbox" aria-label="Live Inbox">
+          <div class="inbox-head">
+            <h2><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>
+            Live Inbox</h2>
+            <span class="count-badge" id="live-inbox-badge">০</span>
+            <button class="link-btn" type="button" id="inbox-view-all">View All →</button>
+          </div>
+          <div class="inbox-tabs" role="tablist" aria-label="ইনবক্স ছাঁকুন">
+            <button class="inbox-tab" type="button" role="tab" data-channel="all" aria-selected="true">All (<span class="tc" data-tc="all">০</span>)</button>
+            <button class="inbox-tab" type="button" role="tab" data-channel="facebook" aria-selected="false">Facebook (<span class="tc" data-tc="facebook">০</span>)</button>
+            <button class="inbox-tab" type="button" role="tab" data-channel="instagram" aria-selected="false">Instagram (<span class="tc" data-tc="instagram">০</span>)</button>
+            <button class="inbox-tab" type="button" role="tab" data-channel="whatsapp" aria-selected="false">WhatsApp (<span class="tc" data-tc="whatsapp">০</span>)</button>
+            <button class="inbox-tab" type="button" role="tab" data-channel="email" aria-selected="false">Email (<span class="tc" data-tc="email">০</span>)</button>
+          </div>
+          <div class="inbox-list" id="inbox-list"></div>
+          <div class="inbox-empty" id="inbox-empty"><b>কোনো মেসেজ নেই।</b><br />পেজ যুক্ত করলে এখানে মেসেজ আর কমেন্ট আসবে।</div>
+        </section>
+
+        <!-- Automation Control -->
+        <section class="card span7" id="automation" aria-label="Automation Control">
+          <div class="card-head">
+            <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg>
+            Automation Control</h2>
+            <span class="auto-pill test"><span class="dot"></span>Test Mode — শুধু খসড়া</span>
+          </div>
+          <p class="sub" style="margin:0;color:var(--ink-2);font-size:14px">সুইচ আপনার পছন্দ এই ব্রাউজারে সংরক্ষণ করে। আসল কাজ হয় Worker থেকে — Backend যুক্ত না হলে কিছুই চালু হয় না, আর Test Mode-এ কোনো উত্তর পাঠানো হয় না।</p>
+          <div class="auto-grid" id="auto-grid">
+            <div class="auto-card">
+              <div class="ic blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg></div>
+              <h3>Auto Comment Reply</h3><p>কমেন্টের অটো উত্তর</p>
+              <button class="switch" type="button" role="switch" data-auto="comment" aria-checked="true" aria-label="Auto Comment Reply চালু / বন্ধ"></button>
+              <div class="switch-lbl" data-lbl="comment">ON — Test Mode-এ খসড়া</div>
+            </div>
+            <div class="auto-card">
+              <div class="ic purple"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></div>
+              <h3>Auto Message Reply</h3><p>মেসেঞ্জারের অটো উত্তর</p>
+              <button class="switch" type="button" role="switch" data-auto="message" aria-checked="true" aria-label="Auto Message Reply চালু / বন্ধ"></button>
+              <div class="switch-lbl" data-lbl="message">ON — Test Mode-এ খসড়া</div>
+            </div>
+            <div class="auto-card">
+              <div class="ic green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg></div>
+              <h3>Auto Like &amp; React</h3><p>লাইক ও রিয়াক্ট</p>
+              <button class="switch" type="button" role="switch" data-auto="like" aria-checked="false" aria-label="Auto Like and React চালু / বন্ধ"></button>
+              <div class="switch-lbl off" data-lbl="like">OFF</div>
+              <span class="future-tag">ভবিষ্যতে</span>
+            </div>
+            <div class="auto-card">
+              <div class="ic orange"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+              <h3>Auto Follow / Unfollow</h3><p>ফলোয়ার ম্যানেজমেন্ট</p>
+              <button class="switch" type="button" role="switch" data-auto="follow" aria-checked="false" aria-label="Auto Follow Unfollow চালু / বন্ধ"></button>
+              <div class="switch-lbl off" data-lbl="follow">OFF</div>
+              <span class="future-tag">ভবিষ্যতে</span>
+            </div>
+            <div class="auto-card">
+              <div class="ic teal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg></div>
+              <h3>Auto Scheduler</h3><p>নির্ধারিত সময়ে পোস্ট</p>
+              <button class="switch" type="button" role="switch" data-auto="scheduler" aria-checked="false" aria-label="Auto Scheduler চালু / বন্ধ"></button>
+              <div class="switch-lbl off" data-lbl="scheduler">OFF</div>
+              <span class="future-tag">ভবিষ্যতে</span>
+            </div>
+            <div class="auto-card">
+              <div class="ic pink"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 1 7 7c0 2.4-1.2 4.2-2.6 5.6-.9.9-1.4 1.9-1.4 3.4h-6c0-1.5-.5-2.5-1.4-3.4C6.2 13.2 5 11.4 5 9a7 7 0 0 1 7-7Z"/><path d="M9 21h6"/></svg></div>
+              <h3>AI Knowledge Base</h3><p>আপনার তথ্য দিয়ে AI</p>
+              <button class="switch" type="button" role="switch" data-auto="knowledge" aria-checked="true" aria-label="AI Knowledge Base চালু / বন্ধ"></button>
+              <div class="switch-lbl" data-lbl="knowledge">ON — Gemini</div>
+            </div>
+          </div>
+          <p class="hint" id="auto-note" style="margin-top:12px">Backend যুক্ত হয়নি — এখনো চালু হয়নি। সুইচ বদলালেও Worker যুক্ত না হওয়া পর্যন্ত কিছুই চলবে না।</p>
+        </section>
+
+        <!-- Recent Activity -->
+        <section class="card span4" id="activity" aria-label="Recent Activity">
+          <div class="card-head">
+            <h2><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            Recent Activity</h2>
+            <button class="link-btn" type="button" id="activity-view-all">View All →</button>
+          </div>
+          <div id="activity-list"></div>
+          <div class="empty" id="activity-empty"><b>এখনো কোনো কাজ হয়নি।</b><br />কমেন্ট বা মেসেজ এলে এখানে একে একে দেখা যাবে।</div>
+        </section>
+
+        <!-- Page-wise Overview -->
+        <section class="card span4" id="overview" aria-label="Page-wise Overview">
+          <div class="card-head">
+            <h2><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15v3"/><path d="M12 10v8"/><path d="M17 6v12"/></svg>
+            Page-wise Overview</h2>
+            <button class="link-btn" type="button" id="overview-range">Last 7 Days ⌄</button>
+          </div>
+          <div id="overview-list"></div>
+          <div class="empty" id="overview-empty"><b>এখনো কোনো Page নেই।</b><br />Page যোগ করলে এখানে প্রতিটি Page-এর হিসাব দেখা যাবে।</div>
+          <div class="ov-row ov-total"><span class="nm">Total</span><span class="ov-bar"><i style="width:0%"></i></span><span class="pct">০%</span><span class="val">০</span></div>
+        </section>
+
+        <!-- Grow Your Business -->
+        <section class="card span4 grow" aria-label="Grow Your Business">
+          <h2>Grow Your Business<br />with Mia Automation<span>স্মার্ট অটোমেশনের মাধ্যমে<br />আপনার সময় বাঁচান</span></h2>
+          <p>প্রথম Page-টি যোগ করুন, Test Mode-এ খসড়া উত্তর দেখুন — তারপর Live করুন।</p>
+          <button class="btn" type="button" id="get-started-btn">Get Started →</button>
+          <div class="chart" aria-hidden="true"><i style="height:26px"></i><i style="height:44px"></i><i style="height:34px"></i><i style="height:58px"></i><i style="height:48px"></i></div>
+        </section>
+      </div>
+    </section>
+
+      <!-- ============ View: All Pages ============ -->
+      <section class="view" id="view-pages" hidden aria-label="All Pages">
+        <div class="card span12">
+          <div class="card-head">
+            <div>
+              <h2>All Pages — আমার Pageসমূহ</h2>
+              <p class="sub">এখানে যোগ করা প্রতিটি Page-এর নাম, Page ID, ছবি আর অ্যাক্টিভ / ডিঅ্যাক্টিভ অবস্থা দেখা যাবে।</p>
+            </div>
+            <button class="btn primary" type="button" data-open-add-form="1">+ পেজ অ্যাড করুন</button>
+          </div>
+          <div id="v-page-list" class="pages-grid"></div>
+          <div class="empty" id="v-pages-empty"><b>এখনো কোনো Page যোগ করা হয়নি।</b><br />উপরের “+ পেজ অ্যাড করুন” বাটনে চাপ দিয়ে প্রথম Page-টি যোগ করুন।</div>
+          <form class="add-form" id="v-add-page-form" hidden>
+            <div>
+              <label for="v-page-name-input">পেজের নাম</label>
+              <input type="text" id="v-page-name-input" placeholder="যেমন: MIA Digital Shop" autocomplete="off" />
+            </div>
+            <div>
+              <label for="v-page-id-input">Page ID</label>
+              <input type="text" id="v-page-id-input" inputmode="numeric" placeholder="যেমন: 109283746556677" autocomplete="off" />
+              <p class="hint">কোথা থেকে নেবেন: Facebook Page-এর About অংশে, অথবা Meta Business Suite → Settings → Page Info-তে।</p>
+            </div>
+            <div>
+              <label for="v-page-token-input">Page Access Token</label>
+              <input type="password" id="v-page-token-input" placeholder="Token এখানে বসান" autocomplete="off" />
+              <p class="hint warn">সতর্কতা: Token কখনো চ্যাটে, মেসেজে বা GitHub-এ দেবেন না — শুধু এই ঘরে বসাবেন।</p>
+            </div>
+            <div>
+              <label>পেজের ছবি / লোগো <span style="font-weight:400;color:var(--ink-3)">(ঐচ্ছিক)</span></label>
+              <div class="logo-pick">
+                <div class="logo-preview" id="v-logo-preview" aria-hidden="true">?</div>
+                <label class="file-btn">ছবি বেছে নিন<input type="file" id="v-page-logo-input" accept="image/*" /></label>
+                <span class="hint" id="v-logo-file-name">Page-এর প্রোফাইল ছবিটা আপলোড করুন। ছবি না দিলে নামের প্রথম অক্ষর দেখাবে।</span>
+              </div>
+            </div>
+            <div class="full" style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn primary" type="submit">পেজ যোগ করুন</button>
+              <button class="btn" type="button" id="v-cancel-add-btn">বাতিল</button>
+            </div>
+            <p class="form-status full" id="v-form-status" role="status"></p>
+          </form>
+        </div>
+      </section>
+
+      <!-- ============ View: Auto Comment ============ -->
+      <section class="view" id="view-comments" hidden aria-label="Auto Comment">
+        <div class="card span12">
+          <div class="card-head">
+            <div>
+              <h2>Auto Comment — কমেন্টের উত্তর</h2>
+              <p class="sub">Page-এর পোস্টে আসা কমেন্টের AI খসড়া উত্তর এখানে দেখা যাবে। Test Mode-এ কিছুই Facebook-এ প্রকাশ হয় না।</p>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px" role="group" aria-label="কমেন্ট ছাঁকুন">
+            <button class="btn" type="button" data-cfilter="all" aria-pressed="true">সব</button>
+            <button class="btn" type="button" data-cfilter="pending" aria-pressed="false">রিভিউতে আছে</button>
+            <button class="btn" type="button" data-cfilter="sent" aria-pressed="false">উত্তর গেছে</button>
+            <button class="btn" type="button" data-cfilter="held" aria-pressed="false">আটকে রাখা</button>
+          </div>
+          <div id="comment-list" style="margin-top:6px"></div>
+          <div class="empty" id="comment-empty"><b>এখনো কোনো কমেন্ট আসেনি।</b><br />আসল Page যুক্ত হয়ে কমেন্ট আসা শুরু হলেই সেগুলো এখানে একে একে দেখা যাবে।</div>
+        </div>
+      </section>
+
+      <!-- ============ View: Auto Message (Messenger) ============ -->
+      <section class="view" id="view-messages" hidden aria-label="Auto Message">
+        <div class="card span12">
+          <div class="card-head">
+            <div>
+              <h2>Auto Message — Messenger</h2>
+              <p class="sub">Page-এর ইনবক্সে আসা মেসেজের AI খসড়া উত্তর এখানে দেখা যাবে — কমেন্টের মতোই আগে রিভিউ, তারপর পাঠানো।</p>
+            </div>
+            <span class="auto-pill test"><span class="dot"></span><span id="msg-view-status">Worker যুক্ত হলে চালু হবে</span></span>
+          </div>
+          <div class="status-strip" style="margin-top:12px">
+            <span>চালু করতে লাগবে: <b>pages_messaging অনুমতি + Messenger Webhook (messages)</b></span>
+            <span>নিয়ম: <b>মেসেজ আসার ২৪ ঘণ্টার মধ্যে উত্তর দিতে হয়</b></span>
+          </div>
+          <div id="msg-list-full" style="margin-top:8px"></div>
+          <div class="empty" id="msg-empty-full"><b>এখনো কোনো মেসেজ আসেনি।</b><br />Worker যুক্ত হয়ে Messenger চালু হলে এখানে মেসেজ আর তার খসড়া উত্তর দেখা যাবে।</div>
+          <div class="rule"><strong>মনে রাখবেন:</strong> টাকা, সাহায্যের আবেদন, অভিযোগ বা ব্যক্তিগত তথ্য থাকা মেসেজে AI কখনো নিজে থেকে উত্তর পাঠাবে না — সেগুলো সবসময় রিভিউতে আটকে থাকবে। Test Mode-এ কোনো মেসেজই Facebook-এ পাঠানো হয় না।</div>
+        </div>
+      </section>
+
+      <!-- ============ View: Auto Reply Rules ============ -->
+      <section class="view" id="view-rules" hidden aria-label="Auto Reply Rules">
+        <div class="card span12">
+          <div class="card-head">
+            <div>
+              <h2>Auto Reply Rules — উত্তরের নিয়ম</h2>
+              <p class="sub">AI কখন উত্তর দেবে, কখন দেবে না — এই নিয়মগুলো Worker-এর কোডে বসানো আছে। এখানে দেখা যাবে, বদলাতে হলে Worker-এর কোডে বদলাতে হয়।</p>
+            </div>
+            <button class="btn" type="button" id="add-rule-btn">+ নতুন নিয়ম</button>
+          </div>
+          <div id="rules-list" style="margin-top:12px"></div>
+        </div>
+      </section>
+
+      <!-- ============ View: AI Knowledge Base ============ -->
+      <section class="view" id="view-knowledge" hidden aria-label="AI Knowledge Base">
+        <div class="card span12">
+          <div class="card-head">
+            <div>
+              <h2>AI Knowledge Base — AI যা জানে</h2>
+              <p class="sub">AI উত্তর লেখার সময় এই তথ্যগুলো ব্যবহার করে। এগুলো Worker-এর কোডে (Gemini প্রম্পটে) লেখা আছে।</p>
+            </div>
+            <button class="btn" type="button" id="test-kb-btn">পরীক্ষা করুন</button>
+          </div>
+          <ol class="req-list" id="kb-list" style="margin-top:12px"></ol>
+        </div>
+      </section>
+
+      <!-- ============ View: Inbox (full) ============ -->
+      <section class="view" id="view-inbox" hidden aria-label="Inbox">
+        <div class="card span12 inbox-card">
+          <div class="inbox-head">
+            <h2><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>
+            Live Inbox</h2>
+            <span class="count-badge" id="live-inbox-badge-full">০</span>
+          </div>
+          <div class="inbox-tabs" role="tablist" aria-label="ইনবক্স ছাঁকুন">
+            <button class="inbox-tab" type="button" role="tab" data-channel="all" aria-selected="true">All (<span class="tc" data-tc="all">০</span>)</button>
+            <button class="inbox-tab" type="button" role="tab" data-channel="facebook" aria-selected="false">Facebook (<span class="tc" data-tc="facebook">০</span>)</button>
+            <button class="inbox-tab" type="button" role="tab" data-channel="instagram" aria-selected="false">Instagram (<span class="tc" data-tc="instagram">০</span>)</button>
+            <button class="inbox-tab" type="button" role="tab" data-channel="whatsapp" aria-selected="false">WhatsApp (<span class="tc" data-tc="whatsapp">০</span>)</button>
+            <button class="inbox-tab" type="button" role="tab" data-channel="email" aria-selected="false">Email (<span class="tc" data-tc="email">০</span>)</button>
+          </div>
+          <div class="inbox-list" id="inbox-list-full" style="max-height:560px"></div>
+          <div class="inbox-empty" id="inbox-empty-full"><b>কোনো মেসেজ নেই।</b><br />পেজ যুক্ত করলে এখানে মেসেজ আর কমেন্ট আসবে।</div>
+        </div>
+      </section>
+
+      <!-- ============ View: Analytics ============ -->
+      <section class="view" id="view-analytics" hidden aria-label="Analytics">
+        <div class="card span12">
+          <div class="card-head">
+            <div>
+              <h2>Analytics — হিসাব-নিকাশ</h2>
+              <p class="sub">গত ৭ দিনের হিসাব। Page যুক্ত হয়ে কমেন্ট/মেসেজ এলে এখানে আসল সংখ্যা দেখা যাবে — এখন সব ০।</p>
+            </div>
+            <button class="link-btn" type="button" id="analytics-range">Last 7 Days ⌄</button>
+          </div>
+          <section class="stats" style="margin-top:14px" aria-label="সারসংক্ষেপ">
+            <div class="stat"><div class="ic blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg></div>
+            <div><div class="lbl">Total Comments</div><div class="num" data-stat="total">০</div><div class="sub">এখনো কোনো কমেন্ট আসেনি</div></div></div>
+            <div class="stat"><div class="ic purple"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></div>
+            <div><div class="lbl">Total Messages</div><div class="num" data-stat="messages">০</div><div class="sub">এখনো কোনো মেসেজ আসেনি</div></div></div>
+            <div class="stat"><div class="ic green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+            <div><div class="lbl">Auto Replies Sent</div><div class="num" data-stat="sent">০</div><div class="sub">Test Mode-এ কিছু পাঠানো হয় না</div></div></div>
+            <div class="stat"><div class="ic orange"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+            <div><div class="lbl">Active Pages</div><div class="num" data-stat="pages">০</div><div class="sub">এখনো কোনো Page যোগ করা হয়নি</div></div></div>
+          </section>
+          <h3 style="margin:22px 0 4px;font-size:17px">Page-wise Overview</h3>
+          <div id="overview-list-full"></div>
+          <div class="empty" id="overview-empty-full"><b>এখনো কোনো Page নেই।</b><br />Page যোগ করলে এখানে প্রতিটি Page-এর হিসাব দেখা যাবে।</div>
+        </div>
+      </section>
+
+      <!-- ============ View: Logs & History ============ -->
+      <section class="view" id="view-logs" hidden aria-label="Logs and History">
+        <div class="card span12">
+          <div class="card-head">
+            <div>
+              <h2>Logs &amp; History — যা যা হয়েছে</h2>
+              <p class="sub">Worker থেকে আসা কমেন্ট/মেসেজের কাজ আর এই ব্রাউজারে আপনার করা কাজগুলো — দুটোই এখানে দেখা যাবে।</p>
+            </div>
+            <button class="btn" type="button" id="clear-local-log-btn">নিজের হিসাব মুছুন</button>
+          </div>
+          <div id="activity-list-full" style="margin-top:8px"></div>
+          <div class="empty" id="activity-empty-full"><b>এখনো কোনো কাজ হয়নি।</b><br />কমেন্ট বা মেসেজ এলে এখানে একে একে দেখা যাবে।</div>
+        </div>
+      </section>
+
+      <!-- ============ View: Settings / Backend ============ -->
+      <section class="view" id="view-settings" hidden aria-label="Settings and Backend">
+        <div class="card span12">
+          <div class="card-head">
+            <div>
+              <h2>Settings / Backend — সেটিংস</h2>
+              <p class="sub">Cloudflare Worker যুক্ত করলেই ড্যাশবোর্ডে আসল তথ্য আসবে। অবস্থা: <b id="worker-status">এখনো যুক্ত হয়নি</b></p>
+            </div>
+          </div>
+          <div class="backend">
+            <h3>Backend যুক্ত করুন</h3>
+            <p>Cloudflare Worker তৈরি হলে তার ঠিকানা আর Admin Token এখানে বসান। এরপর থেকেই ড্যাশবোর্ড Worker-এর মাধ্যমে Meta-তে Page যাচাই ও কমেন্ট আনা-নেওয়া করবে।</p>
+            <form class="add-form" id="backend-form">
+              <div>
+                <label for="worker-url-input">Worker-এর ঠিকানা (URL)</label>
+                <input type="url" id="worker-url-input" placeholder="যেমন: https://mia-automation.workers.dev" autocomplete="off" />
+                <p class="hint">কোথা থেকে নেবেন: Cloudflare Dashboard → Workers &amp; Pages → আপনার Worker — ওখানেই ঠিকানাটা দেখা যায়।</p>
+              </div>
+              <div>
+                <label for="admin-token-input">Admin Token</label>
+                <input type="password" id="admin-token-input" placeholder="Admin Token এখানে বসান" autocomplete="off" />
+                <p class="hint">Worker-এর Secret-এ <b>ADMIN_TOKEN</b> নামে যে মানটা বসিয়েছেন, হুবহু সেটাই এখানে বসান।</p>
+                <p class="hint warn">সতর্কতা: Admin Token কখনো চ্যাটে বা GitHub-এ দেবেন না।</p>
+              </div>
+              <div class="full" style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn primary" type="submit">Backend যুক্ত করুন</button>
+                <button class="btn" type="button" id="disconnect-btn">যুক্তি খুলে ফেলুন</button>
+              </div>
+              <p class="form-status full" id="backend-status" role="status"></p>
+            </form>
+          </div>
+
+          <div class="settings-note">
+            <h3>Worker-এ যা যা বসাতে হবে</h3>
+            <p>Cloudflare Worker-এর Settings → Variables and Secrets অংশে দুটি Secret লাগবে: <code>GEMINI_API_KEY</code> (Google AI Studio থেকে নেওয়া Gemini Key) আর <code>ADMIN_TOKEN</code> (আপনার নিজের ঠিক করা গোপন শব্দ — উপরের ঘরে হুবহু একই মান বসাবেন)।</p>
+            <p>Messenger-এর জন্য আলাদা কোনো Secret লাগে না — Page Access Token-ই যথেষ্ট, শুধু <code>pages_messaging</code> অনুমতি আর Messenger Webhook লাগবে। WhatsApp পরে চালু করলে <code>WHATSAPP_TOKEN</code>, আর ইমেইল পরে চালু করলে <code>RESEND_API_KEY</code> Secret লাগবে — এখন নয়।</p>
+            <p>চ্যানেলের অবস্থা: <b id="channel-status-line">কমেন্ট — কোড তৈরি আছে · Messenger — কোড তৈরি আছে · WhatsApp — ভবিষ্যতে · ইমেইল — ভবিষ্যতে</b></p>
+          </div>
+
+          <h3 style="margin:22px 0 4px;font-size:18px">আসলভাবে চালু করতে কী কী লাগবে</h3>
+          <p style="margin:0;color:var(--ink-2);font-size:14.5px">নিচের ৫টি জিনিস একে একে জোগাড় করে ঠিক জায়গায় বসালেই আপনার আসল Facebook Page এই ড্যাশবোর্ডের সাথে যুক্ত হবে।</p>
+          <ol class="req-list">
+            <li class="req"><span class="no">১</span><div><h3>Facebook Page-এর Page ID</h3>
+              <p><b>কোথা থেকে নেবেন:</b> আপনার Facebook Page খুলুন → About (পেজের তথ্য) অংশে সংখ্যার Page ID-টা পাবেন।</p>
+              <p><b>কোথায় বসাবেন:</b> “পেজ অ্যাড করুন” ফর্মের <b>Page ID</b> ঘরে।</p></div></li>
+            <li class="req"><span class="no">২</span><div><h3>Page Access Token</h3>
+              <p><b>কোথা থেকে নেবেন:</b> Meta for Developers → আপনার App → Graph API Explorer → আপনার Page বেছে নিয়ে Token তৈরি করুন।</p>
+              <p><b>কোথায় বসাবেন:</b> “পেজ অ্যাড করুন” ফর্মের <b>Page Access Token</b> ঘরে।</p>
+              <p class="warn">সতর্কতা: Token কখনো চ্যাটে, মেসেজে বা GitHub-এ দেবেন না। শুধু ফর্মের ঘরে বসাবেন।</p></div></li>
+            <li class="req"><span class="no">৩</span><div><h3>Gemini API Key</h3>
+              <p><b>কোথা থেকে নেবেন:</b> Google AI Studio (aistudio.google.com) → “Get API Key” → “Create API Key” চাপলেই Key পাবেন। এটি সম্পূর্ণ ফ্রি।</p>
+              <p><b>কোথায় বসাবেন:</b> ড্যাশবোর্ডে নয় — Cloudflare Worker-এর Settings → Variables and Secrets অংশে <b>Secret</b> হিসেবে <code>GEMINI_API_KEY</code> নামে বসাবেন।</p></div></li>
+            <li class="req"><span class="no">৪</span><div><h3>Cloudflare Worker ঠিকানা ও Admin Token</h3>
+              <p><b>কোথা থেকে নেবেন:</b> Cloudflare-এ Worker তৈরি হলে একটা ঠিকানা পাবেন, যেমন <code>https://mia-automation.workers.dev</code>। Admin Token হলো আপনার নিজের ঠিক করা একটি গোপন শব্দ, যা Worker-এর Secret-এ <code>ADMIN_TOKEN</code> নামে থাকবে।</p>
+              <p><b>কোথায় বসাবেন:</b> এই পেজের <b>Backend যুক্ত করুন</b> ফর্মে — Worker ঠিকানা “Worker-এর ঠিকানা” ঘরে, Admin Token “Admin Token” ঘরে।</p></div></li>
+            <li class="req"><span class="no">৫</span><div><h3>Meta Developer App ও Page-এর অনুমতি (Permission)</h3>
+              <p><b>কী করতে হবে:</b> developers.facebook.com-এ একটি App তৈরি করে App-টির সাথে আপনার Page যুক্ত করতে হবে।</p>
+              <p><b>যে অনুমতিগুলো লাগবে:</b> <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_engagement</code>, <code>pages_manage_metadata</code> — আর Messenger-এর জন্য <code>pages_messaging</code>।</p>
+              <p><b>সহজ কথায়:</b> App-কে আপনার Page-এর কমেন্ট পড়া আর উত্তর দেওয়ার অনুমতি দিতে হবে — এই অনুমতি না থাকলে Token থাকলেও কোনো কাজ হবে না।</p></div></li>
+            <li class="req"><span class="no">৬</span><div><h3>Messenger, WhatsApp, ইমেইল — একসাথে, ভবিষ্যতের জন্য</h3>
+              <p><b>Messenger:</b> কোড তৈরি আছে — Webhook-এ <b>messages</b> চালু করে <code>pages_messaging</code> অনুমতি নিলেই চলবে।</p>
+              <p><b>WhatsApp ও ইমেইল:</b> এখনো চালু নয় — পরে README-র ধাপ অনুযায়ী চালু করতে পারবেন, এখন কিছু করতে হবে না।</p></div></li>
+          </ol>
+          <div class="rule"><strong>নিরাপত্তা নিয়ম:</strong> আর্থিক সাহায্য, দান/পেমেন্ট, অভিযোগ ও গুরুত্বপূর্ণ সাংগঠনিক প্রশ্নের কমেন্টে AI কখনো নিজে থেকে উত্তর প্রকাশ করবে না — সেগুলো সবসময় অ্যাডমিন রিভিউতে আটকে থাকবে। AI কারো পক্ষ থেকে কোনো মিথ্যা প্রতিশ্রুতি বা সাহায্য পাওয়ার নিশ্চয়তা দেবে না।</div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer>
+      <span>Mia Automation</span>
+      <span id="foot-note">Test Mode চালু আছে — Page যুক্ত হলে এখানে আসল হিসাব ও কমেন্ট দেখা যাবে।</span>
+    </footer>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+  var BN_DIGITS = ["০","১","২","৩","৪","৫","৬","৭","৮","৯"];
+  function bn(n){ return String(n).replace(/[0-9]/g, function(d){ return BN_DIGITS[+d]; }); }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function $(id){ return document.getElementById(id); }
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.style.display = "block";
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.style.display = "none"; }, 3200);
+  }
+  function loadJSON(key, fallback){
+    try { var v = JSON.parse(localStorage.getItem(key) || "null"); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function saveJSON(key, val){ try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+
+  // ---------- State ----------
+  var PAGES = loadJSON("mia_pages", []); // {name, pageId, img, active, pending, server}
+  var backendConnected = false;
+  var workerUrl = localStorage.getItem("mia_worker_url") || "";
+  var adminToken = localStorage.getItem("mia_admin_token") || "";
+  var INBOX_ITEMS = []; // {channel, senderName, message, draftReply, statusText, status, time}
+  var COMMENT_ITEMS = []; // {senderName, message, draftReply, statusText, status, time}
+  var ACTIVITY = []; // {icon, text, time} — Worker থেকে আসা কাজ
+  var LOCAL_EVENTS = loadJSON("mia_events", []); // {text, time} — এই ব্রাউজারে করা কাজ
+  var AUTO = loadJSON("mia_auto", {comment:true, message:true, like:false, follow:false, scheduler:false, knowledge:true});
+  var inboxChannel = "all";
+  var commentFilter = "all";
+  var query = "";
+
+  function logLocalEvent(text){
+    LOCAL_EVENTS.unshift({ text: text, time: new Date().toLocaleString("bn-BD") });
+    LOCAL_EVENTS = LOCAL_EVENTS.slice(0, 30);
+    saveJSON("mia_events", LOCAL_EVENTS);
+    renderActivity();
+  }
+
+  // ---------- Views: every sidebar menu switches a real view ----------
+  var VIEW_TITLES = {
+    dashboard: "Dashboard", pages: "All Pages", comments: "Auto Comment", messages: "Auto Message",
+    rules: "Auto Reply Rules", knowledge: "AI Knowledge Base", inbox: "Inbox",
+    analytics: "Analytics", logs: "Logs & History", settings: "Settings"
+  };
+  var currentView = "dashboard";
+  function showView(key){
+    if (!VIEW_TITLES[key]) key = "dashboard";
+    currentView = key;
+    document.querySelectorAll(".view").forEach(function(v){ v.hidden = (v.id !== "view-" + key); });
+    document.querySelectorAll(".nav-item").forEach(function(item){
+      if (item.getAttribute("data-view") === key) item.classList.add("active");
+      else item.classList.remove("active");
+    });
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("burger").setAttribute("aria-expanded", "false");
+    try { history.replaceState(null, "", "#" + key); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll(".nav-item").forEach(function(item){
+    item.addEventListener("click", function(){ showView(item.getAttribute("data-view")); });
+  });
+  document.getElementById("burger").addEventListener("click", function(){
+    var open = document.getElementById("sidebar").classList.toggle("open");
+    this.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+
+  // ---------- Search: filters pages / inbox / comments on the current view ----------
+  document.getElementById("global-search").addEventListener("input", function(){
+    query = this.value.trim().toLowerCase();
+    renderPages(); renderInbox(); renderComments();
+  });
+  function matchQuery(text){ return !query || String(text || "").toLowerCase().indexOf(query) !== -1; }
+
+  // ---------- Pages ----------
+  function initialOf(name){ var t = String(name || "").trim(); return t ? t.charAt(0) : "?"; }
+  function pageCardHTML(p, i){
+    var avatar = p.img ? '<img src="' + esc(p.img) + '" alt="" />' : esc(initialOf(p.name));
+    var status = !p.active ? "ডিঅ্যাক্টিভ" : (p.pending ? "যাচাইয়ের অপেক্ষায়" : "অ্যাক্টিভ");
+    var cls = p.active && !p.pending ? "" : " off";
+    return '<div class="page-card' + cls + '">' +
+      '<div class="pic">' + avatar + '</div>' +
+      '<div class="nm">' + esc(p.name) + '</div>' +
+      '<div class="st' + (p.active && !p.pending ? "" : " off") + '">' + status + '</div>' +
+      '<div class="fans">Page ID: ' + esc(p.pageId) + '</div>' +
+      '<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">' +
+      '<button class="view-btn" type="button" data-view-page="' + i + '">View →</button>' +
+      '<button class="view-btn" type="button" data-toggle-page="' + i + '">' + (p.active ? "ডিঅ্যাক্টিভ" : "অ্যাক্টিভ") + '</button>' +
+      '<button class="view-btn" type="button" data-del-page="' + i + '">মুছুন</button>' +
+      '</div></div>';
+  }
+  function fillPageList(el, emptyEl){
+    var shown = PAGES.filter(function(p){ return matchQuery(p.name + " " + p.pageId); });
+    el.innerHTML = shown.map(function(p, i){ return pageCardHTML(p, PAGES.indexOf(p)); }).join("");
+    if (emptyEl) emptyEl.hidden = shown.length > 0;
+  }
+  function renderPages(){
+    fillPageList($("page-list"), $("pages-empty"));
+    fillPageList($("v-page-list"), $("v-pages-empty"));
+    var active = PAGES.filter(function(p){ return p.active && !p.pending; }).length;
+    $("num-pages").textContent = bn(active);
+    $("pages-sub").textContent = PAGES.length === 0 ? "এখনো কোনো Page যোগ করা হয়নি"
+      : (active === PAGES.length ? "সব Page অ্যাক্টিভ আছে" : bn(active) + "টি অ্যাক্টিভ, " + bn(PAGES.length - active) + "টি বন্ধ/অপেক্ষায়");
+    $("bn-fb-pages").textContent = bn(PAGES.length);
+    document.querySelectorAll('[data-stat="pages"]').forEach(function(el){ el.textContent = bn(active); });
+    renderOverview();
+  }
+  function pageListClick(e){
+    var v = e.target.closest("[data-view-page]");
+    var t = e.target.closest("[data-toggle-page]");
+    var d = e.target.closest("[data-del-page]");
+    if (v) {
+      var p = PAGES[+v.getAttribute("data-view-page")];
+      if (p) { showView("pages"); toast("Page: " + p.name + " (ID: " + p.pageId + ") — " + (p.active ? "অ্যাক্টিভ" : "ডিঅ্যাক্টিভ")); }
+      return;
+    }
+    if (t) { togglePage(+t.getAttribute("data-toggle-page")); return; }
+    if (d) { deletePage(+d.getAttribute("data-del-page")); return; }
+  }
+  $("page-list").addEventListener("click", pageListClick);
+  $("v-page-list").addEventListener("click", pageListClick);
+  async function togglePage(i){
+    var p = PAGES[i]; if (!p) return;
+    if (backendConnected && p.server) {
+      try {
+        var res = await fetch(workerBase() + "/api/pages/" + encodeURIComponent(p.pageId) + "/toggle",
+          { method: "POST", headers: workerHeaders() });
+        if (res.ok) { await loadPagesFromWorker(); toast("“" + p.name + "”-এর অবস্থা বদলে গেছে।"); logLocalEvent("Page-এর অবস্থা বদলানো হয়েছে: " + p.name); return; }
+      } catch (e) {}
+      toast("Worker-এর সাথে যোগাযোগ করা যাচ্ছে না — অবস্থা বদলানো যায়নি।");
+      return;
+    }
+    p.active = !p.active;
+    saveJSON("mia_pages", PAGES);
+    renderPages();
+    toast("“" + p.name + "” এখন " + (p.active ? "অ্যাক্টিভ" : "ডিঅ্যাক্টিভ") + "।");
+    logLocalEvent("Page " + (p.active ? "অ্যাক্টিভ" : "ডিঅ্যাক্টিভ") + " করা হয়েছে: " + p.name);
+  }
+  function deletePage(i){
+    var p = PAGES[i]; if (!p) return;
+    if (!confirm("“" + p.name + "” Page-টি কি সত্যিই মুছে ফেলবেন?")) return;
+    if (backendConnected && p.server) {
+      fetch(workerBase() + "/api/pages/" + encodeURIComponent(p.pageId),
+        { method: "DELETE", headers: workerHeaders() }).catch(function(){});
+    }
+    PAGES.splice(i, 1);
+    saveJSON("mia_pages", PAGES);
+    renderPages();
+    toast("Page-টি মুছে ফেলা হয়েছে।");
+    logLocalEvent("Page মুছে ফেলা হয়েছে: " + p.name);
+  }
+
+  // ---------- Page-add forms (dashboard + All Pages view) ----------
+  function setupAddForm(els){
+    var pendingImg = null;
+    function resetPreview(){
+      pendingImg = null;
+      els.preview.textContent = initialOf(els.nameInput.value) || "?";
+      els.fileNameEl.textContent = "Page-এর প্রোফাইল ছবিটা আপলোড করুন। ছবি না দিলে নামের প্রথম অক্ষর দেখাবে।";
+    }
+    els.nameInput.addEventListener("input", function(){
+      if (!pendingImg) els.preview.textContent = initialOf(els.nameInput.value) || "?";
+    });
+    els.logoInput.addEventListener("change", function(){
+      var f = els.logoInput.files && els.logoInput.files[0];
+      if (!f) { resetPreview(); return; }
+      var reader = new FileReader();
+      reader.onload = function(){
+        pendingImg = String(reader.result);
+        els.preview.innerHTML = '<img src="' + pendingImg + '" alt="" />';
+        els.fileNameEl.textContent = f.name;
       };
-      var sidebarEl = document.getElementById("sidebar");
-      var burgerBtn = document.getElementById("burger");
-      var viewTitleEl = document.getElementById("view-title");
-
-      function showView(key){
-        document.querySelectorAll(".nav-item").forEach(function(item){
-          if (item.getAttribute("data-view") === key) item.setAttribute("aria-current", "page");
-          else item.removeAttribute("aria-current");
-        });
-        Object.keys(VIEW_TITLES).forEach(function(k){
-          document.getElementById("view-" + k).hidden = (k !== key);
-        });
-        viewTitleEl.textContent = VIEW_TITLES[key];
-        sidebarEl.classList.remove("open");
-        burgerBtn.setAttribute("aria-expanded", "false");
-        window.scrollTo(0, 0);
-      }
-      document.querySelectorAll(".nav-item").forEach(function(item){
-        item.addEventListener("click", function(){ showView(item.getAttribute("data-view")); });
-      });
-      burgerBtn.addEventListener("click", function(){
-        var open = sidebarEl.classList.toggle("open");
-        burgerBtn.setAttribute("aria-expanded", open ? "true" : "false");
-      });
-
-      // Filters — কমেন্ট এলে কাজ করবে; এখন তালিকা খালি
-      document.querySelectorAll(".chip").forEach(function(chip){
-        chip.addEventListener("click", function(){
-          document.querySelectorAll(".chip").forEach(function(x){ x.setAttribute("aria-pressed","false"); });
-          chip.setAttribute("aria-pressed","true");
-        });
-      });
-
-      // ---------- Pages — শুরুতে তালিকা সম্পূর্ণ খালি ----------
-      // Token কখনো এই তালিকায় রাখা হয় না — শুধু নাম, Page ID ও ছবি থাকে।
-      var PAGES = [];
-      var backendConnected = false;
-      var pageListEl = document.getElementById("page-list");
-      var headerPageListEl = document.getElementById("header-page-list");
-      var pagesEmptyEl = document.getElementById("pages-empty");
-      var headerPagesEmptyEl = document.getElementById("header-pages-empty");
-
-      function initialOf(name){
-        var t = String(name).trim();
-        return t ? t.charAt(0) : "?";
-      }
-
-      function fillPageList(el){
-        el.innerHTML = "";
-        PAGES.forEach(function(p, i){
-          var row = document.createElement("div");
-          row.className = "page-row" + (p.active ? "" : " off");
-          var avatarHtml = p.img
-            ? '<img src="' + p.img + '" alt="" />'
-            : esc(initialOf(p.name));
-          row.innerHTML =
-            '<span class="serial" aria-hidden="true">' + bn(i + 1) + '</span>' +
-            '<div class="avatar" aria-hidden="true">' + avatarHtml + '</div>' +
-            '<div><div class="pname">' + esc(p.name) + '</div>' +
-            '<div class="psub">Page ID: ' + esc(p.pageId) + ' · যাচাইয়ের অপেক্ষায় — Backend যুক্ত হলে Worker Meta দিয়ে যাচাই করবে</div></div>' +
-            '<button class="toggle' + (p.active ? " on" : "") + '" type="button" data-page="' + i + '" aria-pressed="' + (p.active ? "true" : "false") + '">' +
-            (p.active ? "অ্যাক্টিভ" : "ডিঅ্যাক্টিভ") + '</button>';
-          el.appendChild(row);
-        });
-      }
-
-      function renderPages(){
-        fillPageList(pageListEl);
-        fillPageList(headerPageListEl);
-        pagesEmptyEl.hidden = PAGES.length > 0;
-        headerPagesEmptyEl.hidden = PAGES.length > 0;
-        document.getElementById("page-count").textContent = bn(PAGES.length);
-        document.getElementById("connected-page-status").textContent =
-          PAGES.length > 0 ? PAGES.map(function(p){ return p.name; }).join(", ") : "এখনো কোনো Page যোগ করা হয়নি";
-      }
-
-      // অ্যাক্টিভ / ডিঅ্যাক্টিভ টগল — যতবার চাপ দেওয়া হবে, ততবার অবস্থা বদলাবে। দুই তালিকাতেই একইভাবে কাজ করে।
-      function onPageToggle(e){
-        var btn = e.target.closest("button[data-page]");
-        if (!btn) return;
-        var p = PAGES[+btn.getAttribute("data-page")];
-        if (!p) return;
-        p.active = !p.active;
-        renderPages();
-      }
-      pageListEl.addEventListener("click", onPageToggle);
-      headerPageListEl.addEventListener("click", onPageToggle);
-
-      // ---------- Page যোগ করার ফর্ম (হেডার ও পেজসমূহ — দুটোতেই একই নিয়ম) ----------
-      function setupAddForm(els, onAdded){
-        var pendingImg = null;
-        function resetPreview(){
-          pendingImg = null;
-          els.preview.innerHTML = esc(initialOf(els.nameInput.value) || "?");
-          els.fileNameEl.textContent = "Page-এর প্রোফাইল ছবিটা আপলোড করুন। ছবি না দিলে নামের প্রথম অক্ষর দেখাবে।";
+      reader.readAsDataURL(f);
+    });
+    els.form.addEventListener("submit", async function(e){
+      e.preventDefault();
+      var name = els.nameInput.value.trim();
+      var pageId = els.pageIdInput.value.trim();
+      var token = els.tokenInput.value.trim();
+      function err(msg, input){ els.statusEl.textContent = msg; if (input) input.focus(); }
+      if (!name) { err("আগে পেজের নাম লিখুন।", els.nameInput); return; }
+      if (!pageId) { err("Page ID ঘরটা খালি আছে — Page-এর About অংশ থেকে ID-টা বসান।", els.pageIdInput); return; }
+      if (!/^\d+$/.test(pageId)) { err("Page ID শুধু সংখ্যা হয় — Page-এর About থেকে সংখ্যাটা কপি করুন।", els.pageIdInput); return; }
+      if (!token) { err("Page Access Token ঘরটা খালি আছে — Graph API Explorer থেকে Token এনে বসান।", els.tokenInput); return; }
+      if (PAGES.some(function(p){ return p.pageId === pageId; })) { err("এই Page ID-টি আগেই যোগ করা আছে।", els.pageIdInput); return; }
+      els.statusEl.textContent = "যোগ করা হচ্ছে…";
+      if (backendConnected) {
+        try {
+          var res = await fetch(workerBase() + "/api/pages/add", {
+            method: "POST", headers: workerHeaders(),
+            body: JSON.stringify({ pageId: pageId, pageAccessToken: token, name: name, pictureUrl: "" })
+          });
+          var data = await res.json().catch(function(){ return {}; });
+          if (res.ok && data.ok) {
+            els.form.reset(); resetPreview();
+            els.statusEl.textContent = "“" + (data.page ? data.page.name : name) + "” যুক্ত হয়েছে — অ্যাক্টিভ অবস্থায় আছে।";
+            toast("Page যুক্ত হয়েছে: " + (data.page ? data.page.name : name));
+            logLocalEvent("Page যোগ করা হয়েছে: " + (data.page ? data.page.name : name));
+            await loadPagesFromWorker();
+            return;
+          }
+          err(data.error_bn || data.error || "Page যোগ করা যায়নি — আবার চেষ্টা করুন।");
+          return;
+        } catch (err2) {
+          err("Worker-এর সাথে যোগাযোগ করা যাচ্ছে না — Worker ঠিকানা ঠিক আছে কিনা দেখুন।");
+          return;
         }
-        els.nameInput.addEventListener("input", function(){
-          if (!pendingImg) els.preview.textContent = initialOf(els.nameInput.value) || "?";
-        });
-        els.logoInput.addEventListener("change", function(){
-          var f = els.logoInput.files && els.logoInput.files[0];
-          if (!f) { resetPreview(); return; }
-          var reader = new FileReader();
-          reader.onload = function(){
-            pendingImg = String(reader.result);
-            els.preview.innerHTML = '<img src="' + pendingImg + '" alt="" />';
-            els.fileNameEl.textContent = f.name;
-          };
-          reader.readAsDataURL(f);
-        });
-        els.form.addEventListener("submit", function(e){
-          e.preventDefault();
-          var name = els.nameInput.value.trim();
-          var pageId = els.pageIdInput.value.trim();
-          var token = els.tokenInput.value.trim();
-          if (!name) { els.nameInput.focus(); els.statusEl.textContent = "আগে পেজের নাম লিখুন।"; return; }
-          if (!pageId) { els.pageIdInput.focus(); els.statusEl.textContent = "Page ID ঘরটা খালি আছে — Page-এর About অংশ থেকে ID-টা বসান।"; return; }
-          if (!token) { els.tokenInput.focus(); els.statusEl.textContent = "Page Access Token ঘরটা খালি আছে — Graph API Explorer থেকে Token এনে বসান।"; return; }
-          // Token এখানে শুধু যাচাইয়ের জন্য ব্যবহারের কথা — তালিকায় বা কোথাও জমা রাখা হয় না।
-          PAGES.push({ name: name, pageId: pageId, img: pendingImg, active: true });
-          els.form.reset();
-          resetPreview();
-          renderPages();
-          els.statusEl.textContent = backendConnected
-            ? "“" + name + "” তালিকায় যোগ হয়েছে — Worker এখন Meta দিয়ে যাচাই করবে।"
-            : "“" + name + "” তালিকায় যোগ হয়েছে (যাচাইয়ের অপেক্ষায়)। Backend যুক্ত হলেই Worker Page ID ও Token দিয়ে Meta-তে যাচাই করবে।";
-          if (onAdded) onAdded();
-        });
-        return {
-          reset: function(){ els.form.reset(); resetPreview(); els.statusEl.textContent = ""; }
-        };
       }
-
-      // পেজসমূহ ভিউয়ের ফর্ম
-      var addBtn = document.getElementById("add-page-btn");
-      var addForm = document.getElementById("add-page-form");
-      var tabNameInput = document.getElementById("page-name-input");
-      var tabForm = setupAddForm({
-        form: addForm,
-        nameInput: tabNameInput,
-        pageIdInput: document.getElementById("page-id-input"),
-        tokenInput: document.getElementById("page-token-input"),
-        logoInput: document.getElementById("page-logo-input"),
-        preview: document.getElementById("logo-preview"),
-        fileNameEl: document.getElementById("logo-file-name"),
-        statusEl: document.getElementById("tab-form-status")
-      }, function(){ addForm.hidden = true; });
-      addBtn.addEventListener("click", function(){
-        addForm.hidden = !addForm.hidden;
-        if (!addForm.hidden) tabNameInput.focus();
-      });
-      document.getElementById("cancel-add-btn").addEventListener("click", function(){
-        addForm.hidden = true;
-        tabForm.reset();
-      });
-
-      // হেডারের "+ পেজ অ্যাড করুন" বাটন — ক্লিক করলে নিচে প্যানেল খুলবে / বন্ধ হবে
-      var headerAddBtn = document.getElementById("header-add-btn");
-      var headerPagesEl = document.getElementById("header-pages");
-      var hNameInput = document.getElementById("h-page-name-input");
-      var headerForm = setupAddForm({
-        form: document.getElementById("h-add-page-form"),
-        nameInput: hNameInput,
-        pageIdInput: document.getElementById("h-page-id-input"),
-        tokenInput: document.getElementById("h-page-token-input"),
-        logoInput: document.getElementById("h-page-logo-input"),
-        preview: document.getElementById("h-logo-preview"),
-        fileNameEl: document.getElementById("h-logo-file-name"),
-        statusEl: document.getElementById("h-form-status")
-      }, null);
-      headerAddBtn.addEventListener("click", function(){
-        var willOpen = headerPagesEl.hidden;
-        headerPagesEl.hidden = !willOpen;
-        headerAddBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
-        if (willOpen) hNameInput.focus();
-      });
-      document.getElementById("h-cancel-add-btn").addEventListener("click", function(){
-        headerForm.reset();
-        hNameInput.focus();
-      });
-
-      // ---------- Backend ফর্ম ----------
-      document.getElementById("backend-form").addEventListener("submit", function(e){
-        e.preventDefault();
-        var url = document.getElementById("worker-url-input").value.trim();
-        var token = document.getElementById("admin-token-input").value.trim();
-        var statusEl = document.getElementById("backend-status");
-        if (!url) { document.getElementById("worker-url-input").focus(); statusEl.textContent = "আগে Worker-এর ঠিকানা বসান।"; return; }
-        if (!token) { document.getElementById("admin-token-input").focus(); statusEl.textContent = "Admin Token ঘরটা খালি আছে।"; return; }
-        backendConnected = true;
-        var ws = document.getElementById("worker-status");
-        ws.textContent = url + " (যাচাই বাকি)";
-        ws.className = "";
-        statusEl.textContent = "Worker-এর ঠিকানা নোট করা হয়েছে। Worker লাইভ থাকলে এরপর থেকে Page যাচাই ও কমেন্ট আনা-নেওয়া এই ঠিকানা দিয়েই হবে। Admin Token কোথাও দেখানো হয়নি।";
-      });
-
+      // Backend যুক্ত নেই — লোকালভাবে “যাচাইয়ের অপেক্ষায়” হিসেবে রাখা হয়, Token জমা রাখা হয় না
+      PAGES.push({ name: name, pageId: pageId, img: pendingImg, active: true, pending: true, server: false });
+      saveJSON("mia_pages", PAGES);
+      els.form.reset(); resetPreview();
+      els.statusEl.textContent = "“" + name + "” তালিকায় যোগ হয়েছে (যাচাইয়ের অপেক্ষায়)। Backend যুক্ত হলেই Worker Page ID ও Token দিয়ে Meta-তে যাচাই করবে।";
+      toast("Page যোগ হয়েছে (যাচাইয়ের অপেক্ষায়): " + name);
+      logLocalEvent("Page যোগ করা হয়েছে (যাচাইয়ের অপেক্ষায়): " + name);
       renderPages();
-    </script>
-  </body>
+    });
+    return { reset: function(){ els.form.reset(); resetPreview(); els.statusEl.textContent = ""; } };
+  }
+  var dashForm = setupAddForm({
+    form: $("add-page-form"), nameInput: $("page-name-input"), pageIdInput: $("page-id-input"),
+    tokenInput: $("page-token-input"), logoInput: $("page-logo-input"),
+    preview: $("logo-preview"), fileNameEl: $("logo-file-name"), statusEl: $("tab-form-status")
+  });
+  var viewForm = setupAddForm({
+    form: $("v-add-page-form"), nameInput: $("v-page-name-input"), pageIdInput: $("v-page-id-input"),
+    tokenInput: $("v-page-token-input"), logoInput: $("v-page-logo-input"),
+    preview: $("v-logo-preview"), fileNameEl: $("v-logo-file-name"), statusEl: $("v-form-status")
+  });
+  $("add-page-btn").addEventListener("click", function(){
+    var f = $("add-page-form"); f.hidden = !f.hidden;
+    if (!f.hidden) $("page-name-input").focus();
+  });
+  $("cancel-add-btn").addEventListener("click", function(){ $("add-page-form").hidden = true; dashForm.reset(); });
+  $("v-cancel-add-btn").addEventListener("click", function(){ $("v-add-page-form").hidden = true; viewForm.reset(); });
+  document.querySelectorAll("[data-open-add-form]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      showView("pages");
+      var f = $("v-add-page-form"); f.hidden = false;
+      $("v-page-name-input").focus();
+    });
+  });
+  $("manage-all-btn").addEventListener("click", function(){ showView("pages"); });
+
+  // ---------- Inbox: tabs filter, empty state per tab ----------
+  var CHANNEL_LABEL = { facebook: "Facebook", instagram: "Instagram", whatsapp: "WhatsApp", email: "Email", messenger: "Messenger" };
+  var CHANNEL_EMPTY = {
+    facebook: "এই ট্যাবে কোনো কমেন্ট/মেসেজ নেই।",
+    instagram: "Instagram এখনো যুক্ত হয়নি — ভবিষ্যতে আসবে।",
+    whatsapp: "WhatsApp ভবিষ্যতের জন্য তৈরি — এখনো চালু নয়।",
+    email: "ইমেইল ভবিষ্যতের জন্য তৈরি — এখনো চালু নয়।",
+    messenger: "Messenger-এ এখনো কোনো মেসেজ আসেনি।"
+  };
+  function chanClass(ch){ return ch === "facebook" ? "fb" : ch === "instagram" ? "ig" : ch === "whatsapp" ? "wa" : ch === "email" ? "mail" : "fb"; }
+  function inboxRowHTML(it){
+    var label = CHANNEL_LABEL[it.channel] || "Facebook";
+    var pill = it.status === "sent"
+      ? '<span class="reply-pill">✓ Auto Reply Sent</span>'
+      : '<span class="reply-pill review">রিভিউতে আছে</span>';
+    return '<div class="inbox-row"><div class="avatar">' + esc(initialOf(it.senderName)) + '</div>' +
+      '<div style="min-width:0;flex:1"><div class="who">' + esc(it.senderName || "নাম নেই") +
+      '<span class="chan ' + chanClass(it.channel) + '">' + label + '</span></div>' +
+      '<div class="txt">“' + esc(it.message || "") + '”' +
+      (it.draftReply ? '<br /><b>খসড়া উত্তর:</b> ' + esc(it.draftReply) : "") + '</div>' + pill + '</div>' +
+      '<span class="time">' + esc(it.time || "") + '</span></div>';
+  }
+  function filteredInbox(){
+    return INBOX_ITEMS.filter(function(it){
+      if (inboxChannel !== "all" && it.channel !== inboxChannel) return false;
+      return matchQuery(it.senderName + " " + it.message);
+    });
+  }
+  function renderInbox(){
+    var counts = { all: 0, facebook: 0, instagram: 0, whatsapp: 0, email: 0 };
+    INBOX_ITEMS.forEach(function(it){
+      counts.all++;
+      if (counts[it.channel] != null) counts[it.channel]++;
+    });
+    document.querySelectorAll(".tc").forEach(function(el){
+      el.textContent = bn(counts[el.getAttribute("data-tc")] || 0);
+    });
+    $("live-inbox-badge").textContent = bn(counts.all);
+    $("live-inbox-badge-full").textContent = bn(counts.all);
+    var navBadge = $("inbox-nav-badge");
+    navBadge.textContent = bn(counts.all);
+    navBadge.style.display = counts.all > 0 ? "" : "none";
+    var rows = filteredInbox();
+    var html = rows.map(inboxRowHTML).join("");
+    $("inbox-list").innerHTML = html;
+    $("inbox-list-full").innerHTML = html;
+    var emptyText = rows.length === 0
+      ? (inboxChannel === "all" ? "<b>কোনো মেসেজ নেই।</b><br />পেজ যুক্ত করলে এখানে মেসেজ আর কমেন্ট আসবে।"
+        : "<b>কোনো মেসেজ নেই।</b><br />" + CHANNEL_EMPTY[inboxChannel])
+      : "";
+    $("inbox-empty").innerHTML = emptyText;
+    $("inbox-empty").style.display = rows.length === 0 ? "" : "none";
+    $("inbox-empty-full").innerHTML = emptyText;
+    $("inbox-empty-full").style.display = rows.length === 0 ? "" : "none";
+    document.querySelectorAll(".inbox-tab").forEach(function(tab){
+      tab.setAttribute("aria-selected", tab.getAttribute("data-channel") === inboxChannel ? "true" : "false");
+    });
+  }
+  document.querySelectorAll(".inbox-tab").forEach(function(tab){
+    tab.addEventListener("click", function(){
+      inboxChannel = tab.getAttribute("data-channel");
+      renderInbox();
+    });
+  });
+  $("inbox-view-all").addEventListener("click", function(){ showView("inbox"); });
+
+  // ---------- Comments view ----------
+  function renderComments(){
+    var rows = COMMENT_ITEMS.filter(function(it){
+      if (commentFilter === "pending" && it.status !== "review") return false;
+      if (commentFilter === "sent" && it.status !== "sent") return false;
+      if (commentFilter === "held" && it.status !== "held") return false;
+      return matchQuery(it.senderName + " " + it.message);
+    });
+    $("comment-list").innerHTML = rows.map(function(it){
+      var pill = it.status === "sent" ? '<span class="reply-pill">✓ প্রকাশিত</span>'
+        : it.status === "held" ? '<span class="reply-pill review">আটকে আছে — রিভিউতে</span>'
+        : '<span class="reply-pill review">রিভিউতে আছে</span>';
+      return '<div class="inbox-row"><div class="avatar">' + esc(initialOf(it.senderName)) + '</div>' +
+        '<div style="min-width:0;flex:1"><div class="who">' + esc(it.senderName || "নাম নেই") + '</div>' +
+        '<div class="txt">“' + esc(it.message || "") + '”' +
+        (it.draftReply ? '<br /><b>খসড়া উত্তর:</b> ' + esc(it.draftReply) : "") + '</div>' + pill + '</div>' +
+        '<span class="time">' + esc(it.time || "") + '</span></div>';
+    }).join("");
+    $("comment-empty").style.display = rows.length === 0 ? "" : "none";
+  }
+  document.querySelectorAll("[data-cfilter]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      commentFilter = btn.getAttribute("data-cfilter");
+      document.querySelectorAll("[data-cfilter]").forEach(function(b){
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      renderComments();
+    });
+  });
+
+  // ---------- Messenger view ----------
+  function renderMessages(){
+    var rows = INBOX_ITEMS.filter(function(it){ return it.channel === "messenger" && matchQuery(it.senderName + " " + it.message); });
+    $("msg-list-full").innerHTML = rows.map(inboxRowHTML).join("");
+    $("msg-empty-full").style.display = rows.length === 0 ? "" : "none";
+  }
+
+  // ---------- Activity / Logs ----------
+  function renderActivity(){
+    var rows = [];
+    ACTIVITY.forEach(function(a){ rows.push(a); });
+    LOCAL_EVENTS.forEach(function(e){ rows.push({ icon: "note", text: e.text, time: e.time }); });
+    var html = rows.slice(0, 20).map(function(a){
+      return '<div class="act-row"><div class="ic blue" style="background:#dbeafe;color:#1d4ed8">' +
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>' +
+        '<div>' + esc(a.text) + '</div><span class="time">' + esc(a.time || "") + '</span></div>';
+    }).join("");
+    $("activity-list").innerHTML = html;
+    $("activity-list-full").innerHTML = html;
+    var empty = rows.length === 0;
+    $("activity-empty").style.display = empty ? "" : "none";
+    $("activity-empty-full").style.display = empty ? "" : "none";
+  }
+  $("activity-view-all").addEventListener("click", function(){ showView("logs"); });
+  $("clear-local-log-btn").addEventListener("click", function(){
+    LOCAL_EVENTS = []; saveJSON("mia_events", LOCAL_EVENTS); renderActivity();
+    toast("নিজের হিসাব মুছে ফেলা হয়েছে।");
+  });
+
+  // ---------- Page-wise Overview ----------
+  function renderOverview(){
+    var total = COMMENT_ITEMS.length + INBOX_ITEMS.length;
+    var rows = PAGES.filter(function(p){ return matchQuery(p.name); }).map(function(p){
+      return '<div class="ov-row"><div class="avatar" style="width:34px;height:34px;flex-basis:34px;font-size:13px">' + esc(initialOf(p.name)) + '</div>' +
+        '<span class="nm">' + esc(p.name) + '</span><span class="ov-bar"><i style="width:0%"></i></span>' +
+        '<span class="pct">০%</span><span class="val">০</span></div>';
+    }).join("");
+    $("overview-list").innerHTML = rows;
+    $("overview-list-full").innerHTML = rows;
+    var empty = PAGES.length === 0;
+    $("overview-empty").style.display = empty ? "" : "none";
+    $("overview-empty-full").style.display = empty ? "" : "none";
+    document.querySelectorAll(".ov-total .pct").forEach(function(el){ el.textContent = "০%"; });
+    document.querySelectorAll(".ov-total .val").forEach(function(el){ el.textContent = bn(total); });
+  }
+  $("overview-range").addEventListener("click", function(){ toast("গত ৭ দিনের হিসাব দেখানো হচ্ছে — এখন সব ০।"); });
+  $("analytics-range").addEventListener("click", function(){ toast("গত ৭ দিনের হিসাব দেখানো হচ্ছে — এখন সব ০।"); });
+
+  // ---------- Automation Control toggles ----------
+  var AUTO_LABEL = {
+    comment: ["ON — Test Mode-এ খসড়া", "OFF"],
+    message: ["ON — Test Mode-এ খসড়া", "OFF"],
+    like: ["ON — ভবিষ্যতে আসবে", "OFF"],
+    follow: ["ON — ভবিষ্যতে আসবে", "OFF"],
+    scheduler: ["ON — ভবিষ্যতে আসবে", "OFF"],
+    knowledge: ["ON — Gemini", "OFF"]
+  };
+  var AUTO_FUTURE = { like: true, follow: true, scheduler: true };
+  function renderAuto(){
+    document.querySelectorAll(".switch[data-auto]").forEach(function(sw){
+      var key = sw.getAttribute("data-auto");
+      var on = !!AUTO[key];
+      sw.setAttribute("aria-checked", on ? "true" : "false");
+      var lbl = document.querySelector('[data-lbl="' + key + '"]');
+      if (lbl) {
+        lbl.textContent = on ? AUTO_LABEL[key][0] : AUTO_LABEL[key][1];
+        lbl.classList.toggle("off", !on);
+      }
+    });
+    $("auto-note").textContent = backendConnected
+      ? "Backend যুক্ত আছে — Test Mode-এ খসড়া তৈরি হবে, কিছুই সরাসরি পাঠানো হবে না।"
+      : "Backend যুক্ত হয়নি — এখনো চালু হয়নি। সুইচ বদলালেও Worker যুক্ত না হওয়া পর্যন্ত কিছুই চলবে না।";
+  }
+  document.querySelectorAll(".switch[data-auto]").forEach(function(sw){
+    sw.addEventListener("click", function(){
+      var key = sw.getAttribute("data-auto");
+      AUTO[key] = !AUTO[key];
+      saveJSON("mia_auto", AUTO);
+      renderAuto();
+      var name = sw.getAttribute("aria-label") || key;
+      if (!backendConnected) {
+        toast(name + " " + (AUTO[key] ? "ON" : "OFF") + " করা হয়েছে — তবে Backend যুক্ত হয়নি, এখনো চালু হয়নি।");
+      } else if (AUTO_FUTURE[key]) {
+        toast(name + " — এই কাজটা এখনো Worker-এ বানানো হয়নি, ভবিষ্যতে আসবে।");
+      } else {
+        toast(name + " " + (AUTO[key] ? "ON" : "OFF") + " করা হয়েছে।");
+      }
+      logLocalEvent(name + " " + (AUTO[key] ? "ON" : "OFF") + " করা হয়েছে।");
+    });
+  });
+
+  // ---------- Rules & Knowledge Base (real worker rules, read-only) ----------
+  var RULES = [
+    { t: "Test Mode — কিছুই সরাসরি প্রকাশ নয়", d: "সব উত্তর আগে রিভিউ কিউতে জমা হয়; আপনি অনুমোদন দিলেই কেবল যাবে।", on: true },
+    { t: "টাকা / সাহায্যের আবেদন — সবসময় রিভিউতে", d: "দান, পেমেন্ট, বিকাশ/নগদ, সাহায্য চাওয়া মেসেজে AI কখনো নিজে উত্তর দেবে না।", on: true },
+    { t: "অভিযোগ / সংবেদনশীল বিষয় — সবসময় রিভিউতে", d: "অভিযোগ, প্রতারণা, অসুস্থতা, মৃত্যুর খবরে AI উত্তর প্রকাশ করবে না।", on: true },
+    { t: "শুধু ইমোজি — ছোট উত্তর", d: "শুধু ইমোজি থাকলে ছোট করে “জাযাকাল্লাহু খাইরান।” উত্তর দেওয়া হয়।", on: true },
+    { t: "প্রতি ঘণ্টায় সর্বোচ্চ ২০টি উত্তর", d: "সীমা পেরিয়ে গেলে বাকি উত্তর রিভিউ কিউতে যাবে — বিল আসবে না।", on: true },
+    { t: "Messenger ২৪ ঘণ্টার নিয়ম", d: "মেসেজ আসার ২৪ ঘণ্টার মধ্যে উত্তর দিতে হয়; এরপর সাধারণ মেসেজ পাঠানো যায় না।", on: true }
+  ];
+  function renderRules(){
+    $("rules-list").innerHTML = RULES.map(function(r){
+      return '<div class="act-row"><div class="ic green" style="background:#dcfce7;color:#15803d">' +
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>' +
+        '<div><b>' + esc(r.t) + '</b><div style="color:var(--ink-2);font-size:13.5px">' + esc(r.d) + '</div></div>' +
+        '<span class="reply-pill" style="margin-left:auto">ON</span></div>';
+    }).join("");
+  }
+  $("add-rule-btn").addEventListener("click", function(){
+    toast("নতুন নিয়ম Worker-এর কোডে বসাতে হয় — README-র নিয়মের অংশ দেখুন।");
+  });
+  var KB_ITEMS = [
+    { t: "সংস্থা", d: "দশত্তর সমাজকল্যাণ ফাউন্ডেশন — দশত্তর, পাঁচগাঁও, টংগিবাড়ী, মুন্সিগঞ্জ।" },
+    { t: "সুর", d: "সম্মানজনক, উষ্ণ, পেশাদার, মানবিক — প্রাসঙ্গিক হলে সংক্ষিপ্ত ইসলামিক অভিব্যক্তি।" },
+    { t: "AI মডেল", d: "Google Gemini (gemini-2.0-flash, Free Tier) — উত্তর ১–২ বাক্য, সর্বোচ্চ ৩০ শব্দ।" },
+    { t: "ভাষা", d: "কমেন্ট বাংলায় হলে বাংলায়, ইংরেজিতে হলে ইংরেজিতে উত্তর।" },
+    { t: "কঠোর নিয়ম", d: "মিথ্যা প্রতিশ্রুতি নয়, আর্থিক সাহায্যের নিশ্চয়তা নয়, দান/পেমেন্ট নিশ্চিত করা নয়, ব্যক্তিগত তথ্য প্রকাশ নয়।" }
+  ];
+  function renderKB(){
+    $("kb-list").innerHTML = KB_ITEMS.map(function(k, i){
+      return '<li class="req"><span class="no">' + bn(i + 1) + '</span><div><h3>' + esc(k.t) + '</h3><p>' + esc(k.d) + '</p></div></li>';
+    }).join("");
+  }
+  $("test-kb-btn").addEventListener("click", function(){
+    if (backendConnected) toast("Backend যুক্ত আছে — কমেন্ট এলে AI এই তথ্য দিয়ে খসড়া তৈরি করবে।");
+    else toast("Backend যুক্ত হয়নি — পরীক্ষা করতে প্রথমে Settings থেকে Worker যুক্ত করুন।");
+  });
+
+  // ---------- Bell, Admin, Get Started ----------
+  $("bell-btn").addEventListener("click", function(){
+    var pending = COMMENT_ITEMS.filter(function(i){ return i.status === "review"; }).length
+      + INBOX_ITEMS.filter(function(i){ return i.status === "review"; }).length;
+    if (pending > 0) toast(bn(pending) + "টি উত্তর আপনার রিভিউয়ের অপেক্ষায় আছে।");
+    else toast("কোনো নতুন নোটিফিকেশন নেই।");
+  });
+  document.querySelectorAll(".top-admin, .admin-chip").forEach(function(el){
+    el.addEventListener("click", function(){ showView("settings"); toast("Admin — Super Admin (আপনি)।"); });
+  });
+  $("get-started-btn").addEventListener("click", function(){ showView("settings"); });
+
+  // ---------- Backend: Worker URL + Admin Token ----------
+  function workerBase(){ return workerUrl.replace(/\/$/, ""); }
+  function workerHeaders(){
+    return adminToken ? { "Authorization": "Bearer " + adminToken, "Content-Type": "application/json" } : { "Content-Type": "application/json" };
+  }
+  function setWorkerStatus(text){
+    $("worker-status").textContent = text;
+    $("foot-note").textContent = backendConnected
+      ? "Backend যুক্ত আছে (" + workerUrl + ") — Test Mode চালু আছে।"
+      : "Test Mode চালু আছে — Page যুক্ত হলে এখানে আসল হিসাব ও কমেন্ট দেখা যাবে।";
+  }
+  $("backend-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var url = $("worker-url-input").value.trim();
+    var token = $("admin-token-input").value.trim();
+    var statusEl = $("backend-status");
+    if (!url) { $("worker-url-input").focus(); statusEl.textContent = "আগে Worker-এর ঠিকানা বসান।"; return; }
+    if (!token) { $("admin-token-input").focus(); statusEl.textContent = "Admin Token ঘরটা খালি আছে।"; return; }
+    workerUrl = url; adminToken = token; backendConnected = true;
+    localStorage.setItem("mia_worker_url", url);
+    localStorage.setItem("mia_admin_token", token);
+    setWorkerStatus(url + " (যুক্ত আছে)");
+    statusEl.textContent = "Backend যুক্ত হয়েছে। Worker লাইভ থাকলে এরপর থেকে Page যাচাই ও কমেন্ট আনা-নেওয়া এই ঠিকানা দিয়েই হবে। Admin Token কোথাও দেখানো হয়নি।";
+    toast("Backend যুক্ত হয়েছে।");
+    logLocalEvent("Backend যুক্ত করা হয়েছে: " + url);
+    renderAuto();
+    loadChannelData();
+  });
+  $("disconnect-btn").addEventListener("click", function(){
+    workerUrl = ""; adminToken = ""; backendConnected = false;
+    localStorage.removeItem("mia_worker_url");
+    localStorage.removeItem("mia_admin_token");
+    $("worker-url-input").value = ""; $("admin-token-input").value = "";
+    setWorkerStatus("এখনো যুক্ত হয়নি");
+    $("backend-status").textContent = "Backend খুলে ফেলা হয়েছে — এখন সব সংখ্যা আবার ০ দেখাবে।";
+    INBOX_ITEMS = []; COMMENT_ITEMS = []; ACTIVITY = [];
+    renderInbox(); renderComments(); renderMessages(); renderActivity(); renderAuto();
+    toast("Backend খুলে ফেলা হয়েছে।");
+    logLocalEvent("Backend খুলে ফেলা হয়েছে।");
+  });
+
+  async function loadPagesFromWorker(){
+    var res = await fetch(workerBase() + "/api/pages", { headers: workerHeaders() });
+    if (!res.ok) throw new Error("pages failed");
+    var data = await res.json();
+    PAGES = (data.pages || []).map(function(pg){
+      return { name: pg.name, pageId: pg.id, img: pg.pictureUrl || null, active: pg.active, pending: false, server: true };
+    });
+    saveJSON("mia_pages", PAGES);
+    renderPages();
+  }
+  async function loadChannelData(){
+    if (!workerUrl) return;
+    try {
+      var sRes = await fetch(workerBase() + "/api/stats", { headers: workerHeaders() });
+      if (sRes.ok) {
+        var st = await sRes.json();
+        $("num-total").textContent = bn(st.totalComments || 0);
+        $("num-sent").textContent = bn(st.repliesSent || 0);
+        $("num-messages").textContent = bn(st.messengerTotal || 0);
+        document.querySelectorAll('[data-stat="total"]').forEach(function(el){ el.textContent = bn(st.totalComments || 0); });
+        document.querySelectorAll('[data-stat="messages"]').forEach(function(el){ el.textContent = bn(st.messengerTotal || 0); });
+        document.querySelectorAll('[data-stat="sent"]').forEach(function(el){ el.textContent = bn(st.repliesSent || 0); });
+        if (st.channels) {
+          $("msg-view-status").textContent = st.channels.messenger === "ready" ? "চালু আছে — মেসেজ আসলেই এখানে দেখা যাবে" : "Worker যুক্ত হলে চালু হবে";
+          $("channel-status-line").textContent =
+            "কমেন্ট — " + (st.channels.comment === "ready" ? "কোড তৈরি আছে" : "ভবিষ্যতে") +
+            " · Messenger — " + (st.channels.messenger === "ready" ? "কোড তৈরি আছে" : "ভবিষ্যতে") +
+            " · WhatsApp — " + (st.channels.whatsapp === "ready" ? "চালু আছে" : "ভবিষ্যতে") +
+            " · ইমেইল — " + (st.channels.email === "ready" ? "চালু আছে" : "ভবিষ্যতে");
+        }
+      }
+      var rRes = await fetch(workerBase() + "/api/review", { headers: workerHeaders() });
+      if (rRes.ok) {
+        var review = await rRes.json();
+        var items = review.items || [];
+        COMMENT_ITEMS = items.filter(function(it){ return (it.channel || "comment") === "comment"; }).map(function(it){
+          return { senderName: it.senderName, message: it.message, draftReply: it.draftReply || "",
+            status: (it.reason === "sensitive_keyword" || it.reason === "gemini_flagged_sensitive") ? "held" : "review",
+            statusText: "রিভিউতে আছে", time: it.createdAt ? new Date(it.createdAt).toLocaleString("bn-BD") : "" };
+        });
+        var msgItems = items.filter(function(it){ return it.channel === "messenger"; }).map(function(it){
+          return { channel: "messenger", senderName: it.senderName, message: it.message, draftReply: it.draftReply || "",
+            status: "review", statusText: "রিভিউতে আছে", time: it.createdAt ? new Date(it.createdAt).toLocaleString("bn-BD") : "" };
+        });
+        var waItems = items.filter(function(it){ return it.channel === "whatsapp"; }).map(function(it){
+          return { channel: "whatsapp", senderName: it.senderName, message: it.message, draftReply: it.draftReply || "",
+            status: "review", statusText: "রিভিউতে আছে", time: "" };
+        });
+        var mailItems = items.filter(function(it){ return it.channel === "email"; }).map(function(it){
+          return { channel: "email", senderName: it.senderName, message: it.message, draftReply: it.draftReply || "",
+            status: "review", statusText: "রিভিউতে আছে", time: "" };
+        });
+        INBOX_ITEMS = msgItems.concat(waItems, mailItems).concat(COMMENT_ITEMS.map(function(c){
+          return { channel: "facebook", senderName: c.senderName, message: c.message, draftReply: c.draftReply,
+            status: c.status, statusText: c.statusText, time: c.time };
+        }));
+        ACTIVITY = items.slice(0, 10).map(function(it){
+          return { text: (it.channel === "messenger" ? "Messenger মেসেজ" : it.channel === "whatsapp" ? "WhatsApp মেসেজ" : it.channel === "email" ? "ইমেইল" : "কমেন্ট") +
+            " — “" + (it.message || "").slice(0, 40) + "” → রিভিউতে আছে", time: it.createdAt ? new Date(it.createdAt).toLocaleString("bn-BD") : "" };
+        });
+        renderInbox(); renderComments(); renderMessages(); renderActivity(); renderOverview();
+      }
+      await loadPagesFromWorker();
+      setWorkerStatus(workerUrl + " (যুক্ত আছে)");
+    } catch (e) {
+      setWorkerStatus(workerUrl + " (যোগাযোগ করা যাচ্ছে না)");
+      toast("Worker-এর সাথে যোগাযোগ করা যাচ্ছে না — ঠিকানা ঠিক আছে কিনা দেখুন।");
+    }
+  }
+
+  // ---------- Init ----------
+  if (workerUrl) {
+    $("worker-url-input").value = workerUrl;
+    $("admin-token-input").value = adminToken;
+    backendConnected = true;
+    setWorkerStatus(workerUrl + " (যুক্ত আছে)");
+  } else {
+    setWorkerStatus("এখনো যুক্ত হয়নি");
+  }
+  renderPages(); renderInbox(); renderComments(); renderMessages(); renderActivity(); renderOverview();
+  renderRules(); renderKB(); renderAuto();
+  var startView = (location.hash || "").replace("#", "");
+  showView(VIEW_TITLES[startView] ? startView : "dashboard");
+  if (workerUrl) loadChannelData();
+</script>
+</body>
 </html>

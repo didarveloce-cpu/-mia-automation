@@ -1,22 +1,26 @@
-# DSKF AI Comment Assistant — Cloudflare Workers কনফিগারেশন
+# Mia Automation — Cloudflare Workers কনফিগারেশন
 # ⚠️ এখানে কোনো আসল টোকেন / API কী লিখবেন না।
 #    Secret-গুলো Cloudflare Secrets-এ রাখতে হবে (README দেখুন)।
 #    GitHub Pages-এ index.html থাকবে (সামনের দিক), আর এই Worker
 #    Backend হিসেবে চলবে (মেসেজ/কমেন্ট KV-তে জমা থাকবে)।
 
-name = "dskf-ai-comment-assistant"
+name = "mia-automation"
 main = "worker.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
 # Vars — Secret নয়, এগুলো বদলানো নিরাপদ
 [vars]
-PAGE_ID = "" # DSKF Facebook Page ID — Page-এর About থেকে নিন, এখানে বসান
+PAGE_ID = "" # Facebook Page ID — Page-এর About থেকে নিন, এখানে বসান (ঐচ্ছিক fallback)
 GEMINI_MODEL = "gemini-2.0-flash" # Free Tier মডেল
 DEFAULT_LANGUAGE = "bn"
 MAX_REPLIES_PER_HOUR = "20"
+WHATSAPP_ENABLED = "0" # "1" হলে WhatsApp চালু — ডিফল্ট: বন্ধ (ভবিষ্যতের জন্য)
+EMAIL_ENABLED = "0" # "1" হলে ইমেইল চালু — ডিফল্ট: বন্ধ (ভবিষ্যতের জন্য)
+EMAIL_PROVIDER = "resend" # ইমেইল পাঠানোর মাধ্যম — ভবিষ্যতের জন্য
+WHATSAPP_TEMPLATE_NAME = "hello_world" # ২৪ ঘণ্টা পেরিয়ে গেলে যে টেমপ্লেট ব্যবহার হবে
 
-# Cloudflare KV — ডুপ্লিকেট সুরক্ষা, রিভিউ কিউ, লগ, সেটিংস
+# Cloudflare KV — ডুপ্লিকেট সুরক্ষা, রিভিউ কিউ, লগ, সেটিংস, যুক্ত করা Page
 [[kv_namespaces]]
 binding = "DSKF_KV"
 id = "PASTE_YOUR_KV_NAMESPACE_ID_HERE"
@@ -28,8 +32,23 @@ preview_id = "PASTE_YOUR_KV_PREVIEW_ID_HERE"
 #   GEMINI_API_KEY         — Google AI Studio Gemini API Key
 #   META_APP_SECRET        — Meta App Secret (App Settings > Basic)
 #   WEBHOOK_VERIFY_TOKEN   — নিজে বানানো গোপন শব্দ, Meta Webhook-এ একইটা বসাতে হবে
-#   ADMIN_TOKEN            — ড্যাশবোর্ড API (/api/stats, /api/review, /api/pages) এর জন্য গোপন টোকেন
+#   ADMIN_TOKEN            — ড্যাশবোর্ড API (/api/stats, /api/review, /api/messages,
+#                            /api/pages) এর জন্য গোপন টোকেন
+#
+# Messenger-এর জন্য আলাদা কোনো Secret লাগে না — Page Access Token-ই যথেষ্ট,
+#   শুধু Meta App-এ `pages_messaging` অনুমতি আর Webhook-এ messages
+#   সাবস্ক্রিপশন চালু থাকতে হবে।
+#
+# WhatsApp — ভবিষ্যতের জন্য (এখন লাগবে না):
+#   WHATSAPP_TOKEN             — WhatsApp Cloud API-র স্থায়ী Token
+#   WHATSAPP_PHONE_NUMBER_ID   — WhatsApp Manager থেকে Phone Number ID
+#   WHATSAPP_BUSINESS_ACCOUNT_ID — WhatsApp Business Account ID (WABA ID)
+#   WHATSAPP_VERIFY_TOKEN      — নিজে বানানো গোপন শব্দ, Meta WhatsApp Webhook-এ একইটা
+#
+# ইমেইল — ভবিষ্যতের জন্য (এখন লাগবে না):
+#   RESEND_API_KEY — Resend API Key (ফ্রি টিয়ার, দিনে ১০০টি)
+#   EMAIL_FROM     — Resend-এ যাচাই করা পাঠানোর ঠিকানা
 #
 # আসল Page যুক্ত করা: প্রতিটি Page-এর Page Access Token ড্যাশবোর্ড থেকে
-#   POST /api/pages দিয়ে পাঠানো হয়, Worker Graph API দিয়ে যাচাই করে
+#   POST /api/pages/add দিয়ে পাঠানো হয়, Worker Graph API দিয়ে যাচাই করে
 #   KV-তে (page:<id>) জমা রাখে — এই ফাইলে বা GitHub-এ কখনো লেখা হয় না।

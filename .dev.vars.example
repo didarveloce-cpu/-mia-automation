@@ -1,4 +1,4 @@
-# DSKF AI Comment Assistant — লোকাল টেস্টের জন্য উদাহরণ
+# Mia Automation — লোকাল টেস্টের জন্য উদাহরণ
 # ফাইলটি কপি করে .dev.vars নামে নতুন ফাইল বানান, তারপর আসল মান বসান।
 # ⚠️ .dev.vars ফাইলটি কখনো Git-এ / কাউকে পাঠাবেন না।
 #    আসল মান শুধু আপনার কম্পিউটারে আর Cloudflare Secrets-এ থাকবে।
@@ -8,3 +8,16 @@ GEMINI_API_KEY="PASTE_GEMINI_API_KEY_HERE"
 META_APP_SECRET="PASTE_META_APP_SECRET_HERE"
 WEBHOOK_VERIFY_TOKEN="PASTE_A_SECRET_VERIFY_TOKEN_HERE"
 ADMIN_TOKEN="PASTE_A_SECRET_ADMIN_TOKEN_HERE"
+
+# Messenger-এর জন্য আলাদা কিছু লাগে না — Page Access Token-ই যথেষ্ট
+# (শুধু Meta App-এ pages_messaging অনুমতি আর Webhook-এ messages চালু থাকতে হবে)।
+
+# WhatsApp — ভবিষ্যতের জন্য (এখন লাগবে না):
+# WHATSAPP_TOKEN="PASTE_WHATSAPP_TOKEN_HERE"
+# WHATSAPP_PHONE_NUMBER_ID="PASTE_WHATSAPP_PHONE_NUMBER_ID_HERE"
+# WHATSAPP_BUSINESS_ACCOUNT_ID="PASTE_WHATSAPP_BUSINESS_ACCOUNT_ID_HERE"
+# WHATSAPP_VERIFY_TOKEN="PASTE_A_SECRET_WHATSAPP_VERIFY_TOKEN_HERE"
+
+# ইমেইল — ভবিষ্যতের জন্য (এখন লাগবে না):
+# RESEND_API_KEY="PASTE_RESEND_API_KEY_HERE"
+# EMAIL_FROM="PASTE_VERIFIED_SENDER_EMAIL_HERE"

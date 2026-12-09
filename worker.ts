@@ -9,6 +9,25 @@
  *      প্রাসঙ্গিক বাংলা/ইংরেজি উত্তর তৈরি করা, আর — শুধু Live Mode-এ —
  *      নিরাপদ কমেন্টের উত্তর Meta Graph API দিয়ে প্রকাশ করা।
  *
+ * চ্যানেল (একই Worker, একই Test Mode সুরক্ষা):
+ *   1. কমেন্ট — আসল, চালু আছে (Page feed webhook)।
+ *   2. Messenger — আসল কোড আছে: Page ইনবক্সের মেসেজে Gemini খসড়া
+ *      তৈরি করে; Test Mode-এ শুধু রিভিউ কিউতে যায়, Live Mode-এ
+ *      Graph API (/me/messages) দিয়ে পাঠানো হয়। লাগবে
+ *      `pages_messaging` অনুমতি + Webhook-এ messages সাবস্ক্রিপশন।
+ *      Meta-র নিয়ম: ব্যবহারকারীর মেসেজের ২৪ ঘণ্টার মধ্যেই উত্তর
+ *      দিতে হয়; ২৪ ঘণ্টা পেরিয়ে গেলে সাধারণ মেসেজ পাঠানো যায় না।
+ *   3. WhatsApp — ভবিষ্যতের জন্য তৈরি (stub): Webhook পথ
+ *      /webhook/whatsapp আছে, কিন্তু WHATSAPP_ENABLED বন্ধ থাকে
+ *      যতক্ষণ না অ্যাডমিন KV-তে settings:whatsapp_enabled = "1"
+ *      করেন। চালু হলেও এই সংস্করণে শুধু খসড়া + রিভিউ কিউ —
+ *      পাঠানো হয় শুধু অ্যাডমিন অনুমোদন দিলে (POST /api/whatsapp/approve),
+ *      আর ২৪ ঘণ্টা পেরিয়ে গেলে টেমপ্লেট ছাড়া পাঠানো যায় না।
+ *   4. ইমেইল — ভবিষ্যতের জন্য তৈরি (stub): পাঠানোর জন্য Resend
+ *      (ফ্রি টিয়ার, দিনে ১০০টি) বেছে রাখা হয়েছে। AI শুধু খসড়া
+ *      করে রিভিউতে রাখে; পাঠানো হয় শুধু অ্যাডমিন অনুমোদন দিলে
+ *      (POST /api/email/approve), Test Mode-এ কখনো পাঠানো হয় না।
+ *
  * ⚠️ সবচেয়ে গুরুত্বপূর্ণ নিরাপত্তা সিদ্ধান্ত — ডিফল্ট Test Mode ON:
  *   - ডিফল্টভাবে LIVE_MODE = false। এই অবস্থায় Worker উত্তর তৈরি করে
  *     শুধু লগ / রিভিউ কিউতে (KV) রাখবে, Facebook-এ কিছু প্রকাশ করবে না।
@@ -56,6 +75,18 @@ export interface Env {
   WEBHOOK_VERIFY_TOKEN: string; // নিজে বানানো গোপন token, Meta-তে বসাতে হবে
   ADMIN_TOKEN?: string; // ড্যাশবোর্ড API-র জন্য গোপন টোকেন — Cloudflare Secret-এ রাখুন, কোডে নয়
 
+  // WhatsApp (ভবিষ্যতের জন্য — এখনো চালু নয়; Secret-এ আসল মান রাখুন, কোডে নয়)
+  WHATSAPP_TOKEN?: string; // Meta WhatsApp Cloud API-র স্থায়ী Token
+  WHATSAPP_PHONE_NUMBER_ID?: string; // WhatsApp Manager থেকে Phone Number ID
+  WHATSAPP_BUSINESS_ACCOUNT_ID?: string; // WhatsApp Business Account ID (WABA ID)
+  WHATSAPP_VERIFY_TOKEN?: string; // নিজে বানানো গোপন শব্দ, Meta WhatsApp Webhook-এ একইটা বসাতে হবে
+  WHATSAPP_TEMPLATE_NAME?: string; // ২৪ ঘণ্টা পেরিয়ে গেলে যে টেমপ্লেট ব্যবহার হবে, যেমন hello_world
+
+  // ইমেইল (ভবিষ্যতের জন্য — এখনো চালু নয়)
+  // পাঠানোর মাধ্যম হিসেবে Resend বেছে রাখা হয়েছে (ফ্রি টিয়ার)।
+  RESEND_API_KEY?: string; // Resend API Key — Cloudflare Secret-এ রাখুন, কোডে নয়
+  EMAIL_FROM?: string; // Resend-এ যাচাই করা পাঠানোর ঠিকানা, যেমন আপনার নিজের ইমেইল
+
   // Cloudflare KV binding (wrangler.toml দেখুন)
   DSKF_KV: KVNamespace;
 
@@ -64,6 +95,9 @@ export interface Env {
   GEMINI_MODEL?: string; // ডিফল্ট: gemini-2.0-flash (Free Tier)
   DEFAULT_LANGUAGE?: string; // ডিফল্ট: bn
   MAX_REPLIES_PER_HOUR?: string; // ডিফল্ট: 20
+  WHATSAPP_ENABLED?: string; // "1" হলে WhatsApp চালু — ডিফল্ট: বন্ধ
+  EMAIL_ENABLED?: string; // "1" হলে ইমেইল চালু — ডিফল্ট: বন্ধ
+  EMAIL_PROVIDER?: string; // ডিফল্ট: resend
 }
 
 interface Settings {
@@ -73,6 +107,8 @@ interface Settings {
   maxRepliesPerHour: number;
   geminiModel: string;
   defaultLanguage: string;
+  whatsappEnabled: boolean; // false = WhatsApp বন্ধ (ভবিষ্যতের জন্য)
+  emailEnabled: boolean; // false = ইমেইল বন্ধ (ভবিষ্যতের জন্য)
 }
 
 interface GeminiVerdict {
@@ -117,6 +153,8 @@ const DEFAULT_SETTINGS: Settings = {
   maxRepliesPerHour: 20,
   geminiModel: "gemini-2.0-flash",
   defaultLanguage: "bn",
+  whatsappEnabled: false, // ← WhatsApp ডিফল্ট বন্ধ
+  emailEnabled: false, // ← ইমেইল ডিফল্ট বন্ধ
 };
 
 // আর্থিক / সাহায্য / অভিযোগ / সংবেদনশীল — এই শব্দগুলো থাকলে
@@ -178,7 +216,14 @@ export default {
         mode: settings.liveMode ? "live" : "test",
         enabled: settings.enabled,
         emergencyStop: settings.emergencyStop,
+        channels: channelStatus(env, settings),
       });
+    }
+
+    // WhatsApp Cloud API Webhook — GET যাচাই + POST ইভেন্ট (আলাদা পথ)
+    if (url.pathname === "/webhook/whatsapp") {
+      if (request.method === "GET") return handleWhatsAppVerification(url, env);
+      if (request.method === "POST") return handleWhatsAppWebhook(request, env, ctx);
     }
 
     // Dashboard API — শুধু ADMIN_TOKEN দিয়ে (GitHub Pages ড্যাশবোর্ড এখান থেকে ডেটা নেবে)
@@ -190,6 +235,57 @@ export default {
     if (request.method === "GET" && url.pathname === "/api/review") {
       if (!checkAdmin(request, env)) return json({ ok: false, error: "unauthorized" }, 401);
       return json({ ok: true, items: await loadReviewItems(env) });
+    }
+    // চ্যানেলের অবস্থা — কোনটা চালু, কোনটা ভবিষ্যতের জন্য
+    if (request.method === "GET" && url.pathname === "/api/channels") {
+      if (!checkAdmin(request, env)) return json({ ok: false, error: "unauthorized" }, 401);
+      return json({ ok: true, channels: channelStatus(env, await loadSettings(env)) });
+    }
+    // Messenger মেসেজের রিভিউ তালিকা (শুধু messenger চ্যানেল)
+    if (request.method === "GET" && url.pathname === "/api/messages") {
+      if (!checkAdmin(request, env)) return json({ ok: false, error: "unauthorized" }, 401);
+      return json({ ok: true, items: await loadReviewItems(env, "messenger") });
+    }
+    // WhatsApp অবস্থা + অনুমোদন (শুধু Live Mode + চালু থাকলে + ২৪ ঘণ্টার মধ্যে)
+    if (request.method === "GET" && url.pathname === "/api/whatsapp/status") {
+      if (!checkAdmin(request, env)) return json({ ok: false, error: "unauthorized" }, 401);
+      const settings = await loadSettings(env);
+      return json({
+        ok: true,
+        enabled: settings.whatsappEnabled,
+        configured: Boolean(env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID),
+        status: settings.whatsappEnabled ? "ready" : "future",
+        note_bn: settings.whatsappEnabled
+          ? "WhatsApp চালু আছে — খসড়া রিভিউতে যাবে, পাঠানো হবে শুধু অনুমোদন দিলে।"
+          : "WhatsApp ভবিষ্যতের জন্য তৈরি — এখনো চালু নয়, কোনো মেসেজ পাঠানো হয় না।",
+      });
+    }
+    if (request.method === "POST" && url.pathname === "/api/whatsapp/approve") {
+      if (!checkAdmin(request, env)) return json({ ok: false, error: "unauthorized" }, 401);
+      return await handleWhatsAppApprove(request, env);
+    }
+    // ইমেইল অবস্থা + খসড়া + অনুমোদন (Test Mode-এ কখনো পাঠানো হয় না)
+    if (request.method === "GET" && url.pathname === "/api/email/status") {
+      if (!checkAdmin(request, env)) return json({ ok: false, error: "unauthorized" }, 401);
+      const settings = await loadSettings(env);
+      return json({
+        ok: true,
+        enabled: settings.emailEnabled,
+        provider: env.EMAIL_PROVIDER || "resend",
+        configured: Boolean(env.RESEND_API_KEY && env.EMAIL_FROM),
+        status: settings.emailEnabled ? "ready" : "future",
+        note_bn: settings.emailEnabled
+          ? "ইমেইল চালু আছে — খসড়া রিভিউতে যাবে, পাঠানো হবে শুধু অনুমোদন দিলে।"
+          : "ইমেইল ভবিষ্যতের জন্য তৈরি — এখনো চালু নয়, কোনো ইমেইল পাঠানো হয় না।",
+      });
+    }
+    if (request.method === "POST" && url.pathname === "/api/email/draft") {
+      if (!checkAdmin(request, env)) return json({ ok: false, error: "unauthorized" }, 401);
+      return await handleEmailDraft(request, env);
+    }
+    if (request.method === "POST" && url.pathname === "/api/email/approve") {
+      if (!checkAdmin(request, env)) return json({ ok: false, error: "unauthorized" }, 401);
+      return await handleEmailApprove(request, env);
     }
 
     // আসল Page যুক্ত করা / তালিকা / চালু-বন্ধ / মুছে ফেলা
@@ -316,7 +412,242 @@ async function processPayload(payload: any, env: Env, settings: Settings) {
         logEvent(env, "error", { step: "processComment", error: String(err) }),
       );
     }
+    // Messenger ইনবক্সের মেসেজ (entry.messaging) — কমেন্টের মতোই
+    // একই Gemini, একই সংবেদনশীল নিয়ম, একই Test Mode সুরক্ষা।
+    for (const ev of entry.messaging ?? []) {
+      if (ev.message) {
+        await processMessengerMessage(ev, env, settings, entryPageId).catch((err) =>
+          logEvent(env, "error", { step: "processMessengerMessage", error: String(err) }),
+        );
+      } else if (ev.postback) {
+        await processMessengerPostback(ev, env, settings, entryPageId).catch((err) =>
+          logEvent(env, "error", { step: "processMessengerPostback", error: String(err) }),
+        );
+      }
+      // delivery / read / reaction-এর মতো অন্য ইভেন্টে উত্তর দেওয়ার কিছু নেই
+    }
   }
+}
+
+// ---------------------------------------------------------------------------
+// 3ক. Messenger — ইনবক্স মেসেজের উত্তর (আসল কোড)
+// ---------------------------------------------------------------------------
+// Meta-র নিয়ম (২৪ ঘণ্টার জানালা): ব্যবহারকারী মেসেজ পাঠানোর পর ২৪ ঘণ্টার
+// মধ্যে RESPONSE টাইপের উত্তর পাঠানো যায়। ২৪ ঘণ্টা পেরিয়ে গেলে Graph API
+// ভুল ফেরত দেয় — তখন উত্তর রিভিউ কিউতেই থাকবে, অ্যাডমিন হাতে উত্তর দেবেন।
+// Page-এর নিজের পাঠানো মেসেজ (echo) আর Page-এর নিজের id থেকে আসা মেসেজ
+// উপেক্ষা করা হয়, যাতে নিজের উত্তরে আবার উত্তর না যায়।
+
+interface MessengerInput {
+  mid: string;
+  senderId: string;
+  pageId: string;
+  text: string;
+  senderName?: string;
+}
+
+async function processMessengerMessage(
+  ev: any,
+  env: Env,
+  settings: Settings,
+  pageId: string,
+) {
+  const msg = ev.message ?? {};
+  const mid: string = String(msg.mid ?? "");
+  const senderId: string = String(ev.sender?.id ?? "");
+  const text: string = String(msg.text ?? "").trim();
+
+  if (!mid || !senderId) return;
+  // echo = Page-এর নিজের পাঠানো মেসেজ; sender == Page মানে নিজের মেসেজ
+  if (msg.is_echo) {
+    await logEvent(env, "skipped", { messageId: mid, reason: "messenger_echo", pageId });
+    return;
+  }
+  if (pageId && senderId === pageId) {
+    await logEvent(env, "skipped", { messageId: mid, reason: "own_page_message", pageId });
+    return;
+  }
+  // ছবি/অডিও/স্টিকার — লেখা না থাকলে AI উত্তর বানাতে পারে না, রিভিউতে রাখা হয়
+  if (!text) {
+    await queueForReview(env, {
+      commentId: mid,
+      postId: "",
+      pageId: pageId || undefined,
+      channel: "messenger",
+      recipientId: senderId,
+      message: "[লেখা ছাড়া মেসেজ — ছবি / অডিও / স্টিকার হতে পারে]",
+      senderName: "",
+      reason: "messenger_no_text",
+    });
+    return;
+  }
+
+  // ডুপ্লিকেট সুরক্ষা — একই mid দুবার এলে দ্বিতীয়বার উত্তর যাবে না
+  const processedKey = `processed:msg:${mid}`;
+  if (await env.DSKF_KV.get(processedKey)) {
+    await logEvent(env, "skipped", { messageId: mid, reason: "duplicate" });
+    return;
+  }
+  await env.DSKF_KV.put(processedKey, "1", { expirationTtl: 60 * 60 * 24 * 7 });
+
+  if (!(await checkRateLimit(env, settings))) {
+    await queueForReview(env, {
+      commentId: mid, postId: "", pageId: pageId || undefined,
+      channel: "messenger", recipientId: senderId,
+      message: text, senderName: "", reason: "hourly_limit_reached",
+    });
+    return;
+  }
+
+  if (EMOJI_ONLY.test(text)) {
+    await deliverMessenger(env, settings, {
+      mid, senderId, pageId, text,
+      verdict: { reply: "জাযাকাল্লাহু খাইরান।", category: "emoji_only", sensitive: false, language: "bn" },
+    });
+    return;
+  }
+
+  if (SENSITIVE_KEYWORDS.some((re) => re.test(text))) {
+    await queueForReview(env, {
+      commentId: mid, postId: "", pageId: pageId || undefined,
+      channel: "messenger", recipientId: senderId,
+      message: text, senderName: "", reason: "sensitive_keyword",
+    });
+    return;
+  }
+
+  let verdict: GeminiVerdict;
+  try {
+    verdict = await generateReply(env, settings, text);
+  } catch (err) {
+    await logEvent(env, "error", { messageId: mid, step: "gemini", error: String(err) });
+    await queueForReview(env, {
+      commentId: mid, postId: "", pageId: pageId || undefined,
+      channel: "messenger", recipientId: senderId,
+      message: text, senderName: "", reason: "gemini_failed",
+    });
+    return;
+  }
+
+  if (verdict.sensitive || !verdict.reply.trim()) {
+    await queueForReview(env, {
+      commentId: mid, postId: "", pageId: pageId || undefined,
+      channel: "messenger", recipientId: senderId,
+      message: text, senderName: "",
+      reason: verdict.sensitive ? "gemini_flagged_sensitive" : "empty_reply",
+      draftReply: verdict.reply || undefined,
+      category: verdict.category,
+    });
+    return;
+  }
+
+  await deliverMessenger(env, settings, { mid, senderId, pageId, text, verdict });
+}
+
+async function processMessengerPostback(
+  ev: any,
+  env: Env,
+  settings: Settings,
+  pageId: string,
+) {
+  // বোতাম চাপা (Get Started / Quick Reply) — AI নিজে উত্তর দেবে না,
+  // অ্যাডমিন রিভিউতে দেখে হাতে উত্তর দেবেন।
+  const payload: string = String(ev.postback?.payload ?? "");
+  const senderId: string = String(ev.sender?.id ?? "");
+  if (!senderId) return;
+  const mid = `postback:${Date.now()}:${senderId}`;
+  await queueForReview(env, {
+    commentId: mid, postId: "", pageId: pageId || undefined,
+    channel: "messenger", recipientId: senderId,
+    message: `[বোতাম চাপা হয়েছে] ${payload || "(খালি)"}`,
+    senderName: "", reason: "messenger_postback",
+  });
+}
+
+async function deliverMessenger(
+  env: Env,
+  settings: Settings,
+  input: MessengerInput & { verdict: GeminiVerdict },
+) {
+  // Test Mode (ডিফল্ট): পাঠানো নয় — রিভিউ কিউতে ড্রাফটসহ রাখা হয়
+  if (!settings.liveMode) {
+    await queueForReview(env, {
+      commentId: input.mid, postId: "", pageId: input.pageId || undefined,
+      channel: "messenger", recipientId: input.senderId,
+      message: input.text, senderName: input.senderName || "",
+      reason: "test_mode",
+      draftReply: input.verdict.reply,
+      category: input.verdict.category,
+    });
+    return;
+  }
+
+  const pageToken = await resolvePageToken(env, input.pageId);
+  if (!pageToken) {
+    await logEvent(env, "error", { messageId: input.mid, step: "messenger_send", error: "no_page_token", pageId: input.pageId });
+    await queueForReview(env, {
+      commentId: input.mid, postId: "", pageId: input.pageId || undefined,
+      channel: "messenger", recipientId: input.senderId,
+      message: input.text, senderName: input.senderName || "",
+      reason: "publish_failed",
+      draftReply: input.verdict.reply,
+      category: input.verdict.category,
+    });
+    return;
+  }
+  const result = await sendMessengerMessage(pageToken, input.senderId, input.verdict.reply);
+  if (result === "sent") {
+    await incrementRateCounter(env);
+    await logEvent(env, "published", {
+      messageId: input.mid, channel: "messenger", category: input.verdict.category,
+    });
+  } else {
+    // outside_window = ২৪ ঘণ্টা পেরিয়ে গেছে — টেমপ্লেট ছাড়া পাঠানো যায় না
+    await queueForReview(env, {
+      commentId: input.mid, postId: "", pageId: input.pageId || undefined,
+      channel: "messenger", recipientId: input.senderId,
+      message: input.text, senderName: input.senderName || "",
+      reason: result === "outside_window" ? "messenger_window_expired" : "publish_failed",
+      draftReply: input.verdict.reply,
+      category: input.verdict.category,
+    });
+  }
+}
+
+// Meta Graph API: POST /me/messages — RESPONSE টাইপ (২৪ ঘণ্টার জানালার মধ্যে)
+async function sendMessengerMessage(
+  pageAccessToken: string,
+  recipientId: string,
+  text: string,
+): Promise<"sent" | "outside_window" | "failed"> {
+  const url =
+    `https://graph.facebook.com/v21.0/me/messages` +
+    `?access_token=${encodeURIComponent(pageAccessToken)}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recipient: { id: recipientId },
+          messaging_type: "RESPONSE",
+          message: { text },
+        }),
+      });
+      if (res.ok) return "sent";
+      let data: any = {};
+      try { data = await res.json(); } catch { /* খালি উত্তর */ }
+      // Meta error 10 / subcode 2018278 = ২৪ ঘণ্টার জানালা পেরিয়ে গেছে
+      const code = data?.error?.code;
+      const sub = data?.error?.error_subcode;
+      if (code === 10 || sub === 2018278) return "outside_window";
+      if (res.status === 400 || res.status === 403) return "failed";
+    } catch {
+      // নেটওয়ার্ক ভুল — একবার আবার চেষ্টা
+    }
+    await sleep(1000);
+  }
+  return "failed";
 }
 
 // ---------------------------------------------------------------------------
@@ -585,9 +916,13 @@ async function publishReplyWithRetry(
 // ---------------------------------------------------------------------------
 
 interface ReviewItem {
+  // commentId: কমেন্টের জন্য comment-id; Messenger-এর জন্য message-id (mid);
+  // WhatsApp-এর জন্য wamid; ইমেইলের জন্য message-id / ড্রাফটের id।
   commentId: string;
   postId: string;
   pageId?: string;
+  channel?: "comment" | "messenger" | "whatsapp" | "email";
+  recipientId?: string; // Messenger/WhatsApp: যাকে উত্তর যাবে (sender id / ফোন নম্বর)
   message: string;
   senderName: string;
   reason: string;
@@ -660,6 +995,8 @@ async function loadSettings(env: Env): Promise<Settings> {
   const maxPerHour = await get("max_replies_per_hour");
   const model = await get("gemini_model");
   const lang = await get("default_language");
+  const wa = await get("whatsapp_enabled");
+  const em = await get("email_enabled");
 
   return {
     enabled: enabled === null ? DEFAULT_SETTINGS.enabled : enabled === "1",
@@ -671,6 +1008,9 @@ async function loadSettings(env: Env): Promise<Settings> {
       : Number(env.MAX_REPLIES_PER_HOUR ?? DEFAULT_SETTINGS.maxRepliesPerHour),
     geminiModel: model || env.GEMINI_MODEL || DEFAULT_SETTINGS.geminiModel,
     defaultLanguage: lang || env.DEFAULT_LANGUAGE || DEFAULT_SETTINGS.defaultLanguage,
+    // WhatsApp/ইমেইল: KV-তে "1" না থাকলে বন্ধ — ভবিষ্যতের জন্য তৈরি
+    whatsappEnabled: wa === "1" || env.WHATSAPP_ENABLED === "1",
+    emailEnabled: em === "1" || env.EMAIL_ENABLED === "1",
   };
 }
 
@@ -909,7 +1249,7 @@ const SENSITIVE_REASONS = new Set([
   "gemini_flagged_sensitive",
 ]);
 
-async function loadReviewItems(env: Env): Promise<ReviewItem[]> {
+async function loadReviewItems(env: Env, channel?: ReviewItem["channel"]): Promise<ReviewItem[]> {
   const listRaw = await env.DSKF_KV.get("review:list");
   const ids: string[] = listRaw ? JSON.parse(listRaw) : [];
   const items: ReviewItem[] = [];
@@ -917,12 +1257,25 @@ async function loadReviewItems(env: Env): Promise<ReviewItem[]> {
     const raw = await env.DSKF_KV.get(`review:${id}`);
     if (!raw) continue;
     try {
-      items.push(JSON.parse(raw) as ReviewItem);
+      const item = JSON.parse(raw) as ReviewItem;
+      // channel না দেওয়া থাকলে পুরনো আইটেম = কমেন্ট হিসেবে ধরা হয়
+      if (channel && (item.channel || "comment") !== channel) continue;
+      items.push(item);
     } catch {
       // ভাঙা আইটেম থাকলে এড়িয়ে যান
     }
   }
   return items;
+}
+
+// চ্যানেলের অবস্থা — ড্যাশবোর্ড আর /health-এ দেখানো হয়
+function channelStatus(env: Env, settings: Settings): Record<string, string> {
+  return {
+    comment: "ready", // কমেন্ট: আসল কোড চালু আছে
+    messenger: "ready", // Messenger: আসল কোড আছে — লাগবে pages_messaging + Webhook messages
+    whatsapp: settings.whatsappEnabled ? "ready" : "future",
+    email: settings.emailEnabled ? "ready" : "future",
+  };
 }
 
 // লগ থেকে গণনা: মোট কমেন্ট (processed), প্রকাশিত উত্তর, রিভিউতে থাকা,
@@ -947,6 +1300,7 @@ async function buildStats(env: Env) {
   const sensitiveHeld = reviewItems.filter((it) =>
     SENSITIVE_REASONS.has(it.reason),
   ).length;
+  const messengerItems = reviewItems.filter((it) => it.channel === "messenger");
   return {
     ok: true,
     mode: settings.liveMode ? "live" : "test",
@@ -955,7 +1309,288 @@ async function buildStats(env: Env) {
     repliesSent: published,
     inReview: reviewItems.length,
     sensitiveHeld,
+    messengerTotal: messengerItems.length,
+    messengerInReview: messengerItems.length,
+    channels: channelStatus(env, settings),
   };
+}
+
+
+// ---------------------------------------------------------------------------
+// 8. WhatsApp — ভবিষ্যতের জন্য তৈরি (stub, ডিফল্ট বন্ধ)
+// ---------------------------------------------------------------------------
+// Meta WhatsApp Cloud API-র নিয়ম:
+//   - গ্রাহক মেসেজ পাঠানোর ২৪ ঘণ্টার মধ্যে সাধারণ মেসেজ পাঠানো যায়।
+//   - ২৪ ঘণ্টা পেরিয়ে গেলে শুধু Meta-র অনুমোদিত টেমপ্লেট মেসেজ চলে
+//     (WHATSAPP_TEMPLATE_NAME — যেমন hello_world)।
+// এই সংস্করণে WhatsApp কখনো নিজে থেকে পাঠায় না: আসা মেসেজের খসড়া
+// শুধু রিভিউ কিউতে যায়, আর পাঠানো হয় শুধু অ্যাডমিন অনুমোদন দিলে
+// (POST /api/whatsapp/approve) — তাও শুধু Live Mode + চালু থাকলে।
+
+function handleWhatsAppVerification(url: URL, env: Env): Response {
+  const mode = url.searchParams.get("hub.mode");
+  const token = url.searchParams.get("hub.verify_token");
+  const challenge = url.searchParams.get("hub.challenge");
+  if (mode === "subscribe" && token && env.WHATSAPP_VERIFY_TOKEN && token === env.WHATSAPP_VERIFY_TOKEN) {
+    return new Response(challenge ?? "", { status: 200 });
+  }
+  return new Response("Forbidden", { status: 403 });
+}
+
+async function handleWhatsAppWebhook(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+): Promise<Response> {
+  let payload: any;
+  try {
+    payload = await request.json();
+  } catch {
+    return new Response("Bad JSON", { status: 400 });
+  }
+  // Meta-কে দ্রুত 200 ফেরত দেওয়া হয়; ভারী কাজ waitUntil-এ যায়।
+  ctx.waitUntil(processWhatsAppPayload(payload, env).catch((err) =>
+    logEvent(env, "error", { step: "processWhatsAppPayload", error: String(err) }),
+  ));
+  return new Response("EVENT_RECEIVED", { status: 200 });
+}
+
+async function processWhatsAppPayload(payload: any, env: Env) {
+  const settings = await loadSettings(env);
+  if (!settings.whatsappEnabled) {
+    await logEvent(env, "skipped", { reason: "whatsapp_not_enabled", channel: "whatsapp" });
+    return;
+  }
+  if (!env.WHATSAPP_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
+    await logEvent(env, "skipped", { reason: "whatsapp_not_configured", channel: "whatsapp" });
+    return;
+  }
+  for (const entry of payload.entry ?? []) {
+    for (const change of entry.changes ?? []) {
+      const value = change.value ?? {};
+      for (const msg of value.messages ?? []) {
+        await processWhatsAppMessage(msg, env, settings);
+      }
+      // statuses (পাঠানো/পড়া হয়েছে) — উত্তর দেওয়ার কিছু নেই
+    }
+  }
+}
+
+async function processWhatsAppMessage(msg: any, env: Env, settings: Settings) {
+  const wamid: string = String(msg.id ?? "");
+  const from: string = String(msg.from ?? ""); // ফোন নম্বর
+  const type: string = String(msg.type ?? "");
+  const text: string = type === "text" ? String(msg.text?.body ?? "").trim() : "";
+  if (!wamid || !from) return;
+
+  // ২৪ ঘণ্টার জানালা হিসাবের জন্য শেষ মেসেজের সময় জমা রাখা হয়
+  await env.DSKF_KV.put(`wa:last:${from}`, new Date().toISOString(), { expirationTtl: 60 * 60 * 25 });
+
+  const processedKey = `processed:wa:${wamid}`;
+  if (await env.DSKF_KV.get(processedKey)) return;
+  await env.DSKF_KV.put(processedKey, "1", { expirationTtl: 60 * 60 * 24 * 7 });
+
+  if (!text) {
+    await queueForReview(env, {
+      commentId: wamid, postId: "", channel: "whatsapp", recipientId: from,
+      message: "[লেখা ছাড়া WhatsApp মেসেজ — ছবি / অডিও হতে পারে]",
+      senderName: from, reason: "whatsapp_no_text",
+    });
+    return;
+  }
+  if (SENSITIVE_KEYWORDS.some((re) => re.test(text))) {
+    await queueForReview(env, {
+      commentId: wamid, postId: "", channel: "whatsapp", recipientId: from,
+      message: text, senderName: from, reason: "sensitive_keyword",
+    });
+    return;
+  }
+  let verdict: GeminiVerdict;
+  try {
+    verdict = await generateReply(env, settings, text);
+  } catch (err) {
+    await logEvent(env, "error", { messageId: wamid, step: "gemini", error: String(err) });
+    await queueForReview(env, {
+      commentId: wamid, postId: "", channel: "whatsapp", recipientId: from,
+      message: text, senderName: from, reason: "gemini_failed",
+    });
+    return;
+  }
+  // WhatsApp: এই সংস্করণে Live Mode-এও নিজে থেকে পাঠানো হয় না —
+  // খসড়া সবসময় রিভিউ কিউতে যায়, অ্যাডমিন অনুমোদন দিলে তবেই যাবে।
+  await queueForReview(env, {
+    commentId: wamid, postId: "", channel: "whatsapp", recipientId: from,
+    message: text, senderName: from,
+    reason: verdict.sensitive ? "gemini_flagged_sensitive" : "awaiting_approval",
+    draftReply: verdict.reply || undefined,
+    category: verdict.category,
+  });
+}
+
+// WhatsApp Cloud API: POST /<phone-number-id>/messages
+async function sendWhatsAppMessage(
+  env: Env,
+  to: string,
+  text: string,
+): Promise<boolean> {
+  const url = `https://graph.facebook.com/v21.0/${encodeURIComponent(env.WHATSAPP_PHONE_NUMBER_ID!)}/messages`;
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${env.WHATSAPP_TOKEN}`,
+      },
+      body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body: text } }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function handleWhatsAppApprove(request: Request, env: Env): Promise<Response> {
+  const settings = await loadSettings(env);
+  if (!settings.liveMode) {
+    return json({ ok: false, error: "test_mode", error_bn: "Test Mode-এ WhatsApp মেসেজ পাঠানো হয় না — আগে Live Mode চালু করুন।" }, 400);
+  }
+  if (!settings.whatsappEnabled) {
+    return json({ ok: false, error: "whatsapp_disabled", error_bn: "WhatsApp এখনো চালু করা হয়নি — KV-তে settings:whatsapp_enabled = 1 করতে হবে।" }, 400);
+  }
+  if (!env.WHATSAPP_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
+    return json({ ok: false, error: "whatsapp_not_configured", error_bn: "WhatsApp Token বা Phone Number ID বসানো হয়নি — README-র WhatsApp অংশ দেখুন।" }, 400);
+  }
+  let body: any = {};
+  try { body = await request.json(); } catch { /* খালি */ }
+  const id = String(body?.id ?? "").trim();
+  const item = id ? await loadReviewItem(env, id) : null;
+  if (!item || item.channel !== "whatsapp" || !item.draftReply || !item.recipientId) {
+    return json({ ok: false, error: "not_found", error_bn: "এই WhatsApp খসড়াটি রিভিউতে পাওয়া যায়নি।" }, 404);
+  }
+  // ২৪ ঘণ্টার জানালা: শেষ মেসেজের ২৪ ঘণ্টা পেরিয়ে গেলে সাধারণ মেসেজ যাবে না
+  const lastRaw = await env.DSKF_KV.get(`wa:last:${item.recipientId}`);
+  if (!lastRaw || Date.now() - new Date(lastRaw).getTime() > 24 * 60 * 60 * 1000) {
+    return json({ ok: false, error: "outside_window", error_bn: "২৪ ঘণ্টা পেরিয়ে গেছে — সাধারণ মেসেজ আর পাঠানো যাবে না, টেমপ্লেট মেসেজ লাগবে।" }, 400);
+  }
+  const ok = await sendWhatsAppMessage(env, item.recipientId, item.draftReply);
+  if (!ok) {
+    return json({ ok: false, error: "send_failed", error_bn: "WhatsApp-এ পাঠানো যায়নি — Token / নম্বর ঠিক আছে কিনা দেখুন।" }, 500);
+  }
+  await removeReviewItem(env, id);
+  await logEvent(env, "published", { messageId: id, channel: "whatsapp" });
+  return json({ ok: true, sent: true });
+}
+
+// ---------------------------------------------------------------------------
+// 9. ইমেইল — ভবিষ্যতের জন্য তৈরি (stub, ডিফল্ট বন্ধ)
+// ---------------------------------------------------------------------------
+// পাঠানোর মাধ্যম: Resend (ফ্রি টিয়ার — দিনে ১০০টি ইমেইল)। Gmail API
+// ইনবক্স পড়ার জন্য পরে যুক্ত করা যাবে — এই সংস্করণে ইনবক্স পড়া হয় না।
+// AI শুধু খসড়া করে রিভিউতে রাখে; পাঠানো হয় শুধু অ্যাডমিন অনুমোদন দিলে,
+// আর Test Mode-এ কখনো পাঠানো হয় না।
+
+async function handleEmailDraft(request: Request, env: Env): Promise<Response> {
+  const settings = await loadSettings(env);
+  let body: any = {};
+  try { body = await request.json(); } catch {
+    return json({ ok: false, error: "bad_json", error_bn: "ইমেইলের তথ্য ঠিকভাবে পাঠানো হয়নি।" }, 400);
+  }
+  const from = String(body?.from ?? "").trim();
+  const subject = String(body?.subject ?? "").trim();
+  const text = String(body?.text ?? "").trim();
+  if (!from || !text) {
+    return json({ ok: false, error: "missing_fields", error_bn: "পাঠানোর ইমেইল ঠিকানা আর মেসেজের লেখা — দুটোই দিতে হবে।" }, 400);
+  }
+  const id = `email:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
+  let draft = "";
+  let reason = "awaiting_approval";
+  try {
+    const verdict = await generateReply(env, settings, text);
+    draft = verdict.reply || "";
+    if (verdict.sensitive) reason = "gemini_flagged_sensitive";
+  } catch (err) {
+    await logEvent(env, "error", { messageId: id, step: "gemini", error: String(err) });
+    reason = "gemini_failed";
+  }
+  await queueForReview(env, {
+    commentId: id, postId: "", channel: "email", recipientId: from,
+    message: subject ? `[বিষয়: ${subject}] ${text}` : text,
+    senderName: from, reason,
+    draftReply: draft || undefined,
+  });
+  return json({ ok: true, id, draft, queued: true });
+}
+
+async function handleEmailApprove(request: Request, env: Env): Promise<Response> {
+  const settings = await loadSettings(env);
+  if (!settings.liveMode) {
+    return json({ ok: false, error: "test_mode", error_bn: "Test Mode-এ ইমেইল পাঠানো হয় না — আগে Live Mode চালু করুন।" }, 400);
+  }
+  if (!settings.emailEnabled) {
+    return json({ ok: false, error: "email_disabled", error_bn: "ইমেইল এখনো চালু করা হয়নি — KV-তে settings:email_enabled = 1 করতে হবে।" }, 400);
+  }
+  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {
+    return json({ ok: false, error: "email_not_configured", error_bn: "RESEND_API_KEY বা পাঠানোর ঠিকানা (EMAIL_FROM) বসানো হয়নি — README-র ইমেইল অংশ দেখুন।" }, 400);
+  }
+  let body: any = {};
+  try { body = await request.json(); } catch { /* খালি */ }
+  const id = String(body?.id ?? "").trim();
+  const to = String(body?.to ?? "").trim();
+  const subject = String(body?.subject ?? "").trim() || "Mia Automation — উত্তর";
+  const item = id ? await loadReviewItem(env, id) : null;
+  if (!item || item.channel !== "email" || !item.draftReply) {
+    return json({ ok: false, error: "not_found", error_bn: "এই ইমেইল খসড়াটি রিভিউতে পাওয়া যায়নি।" }, 404);
+  }
+  const dest = to || item.recipientId || "";
+  if (!dest) {
+    return json({ ok: false, error: "missing_to", error_bn: "কাকে পাঠাবেন — ইমেইল ঠিকানাটা দিন।" }, 400);
+  }
+  const ok = await sendEmailViaResend(env, dest, subject, item.draftReply);
+  if (!ok) {
+    return json({ ok: false, error: "send_failed", error_bn: "ইমেইল পাঠানো যায়নি — Resend Key / পাঠানোর ঠিকানা ঠিক আছে কিনা দেখুন।" }, 500);
+  }
+  await removeReviewItem(env, id);
+  await logEvent(env, "published", { messageId: id, channel: "email" });
+  return json({ ok: true, sent: true });
+}
+
+// Resend API: POST https://api.resend.com/emails (ফ্রি টিয়ার)
+async function sendEmailViaResend(
+  env: Env,
+  to: string,
+  subject: string,
+  text: string,
+): Promise<boolean> {
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+      },
+      body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], subject, text }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function loadReviewItem(env: Env, id: string): Promise<ReviewItem | null> {
+  const raw = await env.DSKF_KV.get(`review:${id}`);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as ReviewItem;
+  } catch {
+    return null;
+  }
+}
+
+async function removeReviewItem(env: Env, id: string): Promise<void> {
+  await env.DSKF_KV.delete(`review:${id}`);
+  const listRaw = await env.DSKF_KV.get("review:list");
+  const list: string[] = listRaw ? JSON.parse(listRaw) : [];
+  await env.DSKF_KV.put("review:list", JSON.stringify(list.filter((x) => x !== id)));
 }
 
 // ---------------------------------------------------------------------------
